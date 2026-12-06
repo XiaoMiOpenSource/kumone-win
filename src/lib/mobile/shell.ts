@@ -39,15 +39,25 @@ export function installMobileShell() {
   void StatusBar.setBackgroundColor({ color: '#00000000' }).catch(() => undefined);
   window.setTimeout(() => void SplashScreen.hide().catch(() => undefined), 320);
 
-  // pinch-zoom and double-tap zoom would fight the layout on a car head unit
+  // Pinch-zoom and double-tap zoom would fight the layout on a car head unit.
+  // Only the *second* tap of a double-tap on a non-interactive target is
+  // suppressed: a blanket preventDefault also ate rapid successive button taps
+  // (tap play, tap the next row within 300 ms → the second one was dropped).
   document.addEventListener('gesturestart', (event) => event.preventDefault());
   let lastTouch = 0;
+  let lastTarget: EventTarget | null = null;
   document.addEventListener(
     'touchend',
     (event) => {
+      const target = event.target as HTMLElement | null;
+      const interactive = !!target?.closest(
+        'button, a, input, select, textarea, [role="button"], [role="slider"], .track-row, .side-item'
+      );
       const now = Date.now();
-      if (now - lastTouch < 300) event.preventDefault();
+      const doubleTap = lastTarget === event.target && now - lastTouch < 320;
+      if (!interactive && doubleTap) event.preventDefault();
       lastTouch = now;
+      lastTarget = event.target;
     },
     { passive: false }
   );
@@ -79,8 +89,13 @@ export function installMobileShell() {
   // key events here because a WebView has no MediaSession of its own.
   (window as unknown as { __kumoneMedia?: (action: string) => string }).__kumoneMedia = (action) => {
     const player = usePlayer.getState();
-    const ui = useUi.getState();
     switch (action) {
+      case 'play':
+        if (player.current && !player.playing) player.toggle();
+        break;
+      case 'pause':
+        if (player.playing) player.toggle();
+        break;
       case 'toggle':
         if (!player.current) return 'empty';
         player.toggle();
@@ -92,8 +107,11 @@ export function installMobileShell() {
         player.prev();
         break;
       case 'stop':
-        player.clearQueue();
-        ui.setImmersive(false);
+        // A remote's STOP key means "stop this playback", not "wipe my queue".
+        if (player.current) {
+          if (player.playing) player.toggle();
+          player.seek(0);
+        }
         break;
       default:
         return 'unknown';

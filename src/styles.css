@@ -1010,3 +1010,8 @@ html[data-platform="android"] .side-item:focus-visible,
 html[data-platform="android"] .chip:focus-visible {
   outline-offset: 1px;
 }
+
+/* Android has no separate desktop-lyrics window — hide the toggle */
+html[data-platform="android"] .pb-lyrics {
+  display: none;
+}

@@ -60,7 +60,7 @@ export function PlaylistPage({ id }: { id: number }) {
       <div className="detail-hero">
         <div className="hero-bg" style={{ backgroundImage: `url(${pic(playlist.coverImgUrl, 800)})` }} />
         <div className="hero-fade" />
-        <img className="detail-cover" src={pic(playlist.coverImgUrl, 600)} alt="" />
+        <img className="detail-cover" src={pic(playlist.coverImgUrl, 600)} alt="" decoding="async" />
         <div className="detail-meta">
           <div className="detail-kind">歌单</div>
           <div className="detail-title">{playlist.name}</div>

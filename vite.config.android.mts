@@ -1,10 +1,12 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import path from 'node:path';
+import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 const root = path.dirname(fileURLToPath(import.meta.url));
 const shim = (name: string) => path.resolve(root, 'src/lib/mobile/shims', name);
+const pkg = JSON.parse(readFileSync(path.resolve(root, 'package.json'), 'utf8')) as { version: string };
 
 /**
  * Android build: same renderer as the desktop app, with the Node built-ins used
@@ -15,7 +17,11 @@ export default defineConfig({
   base: './',
   plugins: [react()],
   css: { transformer: 'postcss' },
-  define: { global: 'globalThis' },
+  define: {
+    global: 'globalThis',
+    // The About screen must never lie about the build it belongs to.
+    'import.meta.env.VITE_APP_VERSION': JSON.stringify(pkg.version),
+  },
   resolve: {
     alias: [
       { find: /^crypto$/, replacement: shim('crypto.ts') },
@@ -36,3 +42,4 @@ export default defineConfig({
     cssCodeSplit: false,
   },
 });
+

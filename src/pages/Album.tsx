@@ -27,7 +27,7 @@ export function AlbumPage({ id }: { id: number }) {
       <div className="detail-hero">
         <div className="hero-bg" style={{ backgroundImage: `url(${pic(album.picUrl, 800)})` }} />
         <div className="hero-fade" />
-        <img className="detail-cover" src={pic(album.picUrl, 600)} alt="" />
+        <img className="detail-cover" src={pic(album.picUrl, 600)} alt="" decoding="async" />
         <div className="detail-meta">
           <div className="detail-kind">专辑</div>
           <div className="detail-title">{album.name}</div>

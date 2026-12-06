@@ -23,7 +23,11 @@ async function boot() {
   if (isMobileShell) {
     const { installBridge } = await import('./lib/mobile/bridge');
     const { installNativeFetch } = await import('./lib/mobile/native-fetch');
+    const { attachExternalStore } = await import('./lib/mobile/external-store');
     installNativeFetch();
+    // Hydrate the fs shim from the USB stick *before* the bridge is built:
+    // Netease reads cookies.json synchronously in its constructor.
+    await attachExternalStore();
     installBridge();
     if (!isLyrics) {
       const { installMobileShell } = await import('./lib/mobile/shell');

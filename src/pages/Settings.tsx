@@ -15,7 +15,6 @@ export function Settings() {
   const muted = usePlayer((s) => s.muted);
   const notify = useUi((s) => s.notify);
   const profile = useLibrary((s) => s.profile);
-  const playlists = useLibrary((s) => s.playlists);
   const [info, setInfo] = React.useState<any>(null);
   const [qualityMenu, setQualityMenu] = React.useState<{ x: number; y: number } | null>(null);
   const [dataBusy, setDataBusy] = React.useState(false);
@@ -147,29 +146,31 @@ export function Settings() {
             </button>
           </div>
         </div>
-        <div className="setting-row">
-          <div>
-            <div className="setting-label">桌面歌词</div>
-            <div className="setting-desc">置顶显示当前歌词的独立窗口</div>
+        {info?.platform !== 'android' && (
+          <div className="setting-row">
+            <div>
+              <div className="setting-label">桌面歌词</div>
+              <div className="setting-desc">置顶显示当前歌词的独立窗口</div>
+            </div>
+            <div className="right">
+              <button
+                className={`switch${desktopLyrics ? ' on' : ''}`}
+                onClick={() => {
+                  void (async () => {
+                    const open = await window.kumone?.lyrics.isOpen();
+                    if (open) {
+                      window.kumone?.lyrics.close();
+                      setDesktopLyrics(false);
+                    } else {
+                      window.kumone?.lyrics.open();
+                      setDesktopLyrics(true);
+                    }
+                  })();
+                }}
+              />
+            </div>
           </div>
-          <div className="right">
-            <button
-              className={`switch${desktopLyrics ? ' on' : ''}`}
-              onClick={() => {
-                void (async () => {
-                  const open = await window.kumone?.lyrics.isOpen();
-                  if (open) {
-                    window.kumone?.lyrics.close();
-                    setDesktopLyrics(false);
-                  } else {
-                    window.kumone?.lyrics.open();
-                    setDesktopLyrics(true);
-                  }
-                })();
-              }}
-            />
-          </div>
-        </div>
+        )}
         <div className="setting-row">
           <div>
             <div className="setting-label">音量</div>
@@ -182,28 +183,32 @@ export function Settings() {
         </div>
       </div>
 
-      <div className="side-label" style={{ padding: '0 4px 8px' }}>
-        视觉效果
-      </div>
-      <div className="settings-group">
-        <div className="setting-row">
-          <div>
-            <div className="setting-label">硬件加速（液态玻璃模糊）</div>
-            <div className="setting-desc">
-              {info?.hwAccel
-                ? '已启用：背景实时模糊，观感最接近 macOS 26'
-                : '已关闭：磨砂玻璃，更省电，虚拟机与远程桌面下更稳定'}
-              {info?.gpuCrashed ? ' · 上次启用时 GPU 崩溃，已自动降级' : ''}
+      {info?.platform !== 'android' && (
+        <>
+          <div className="side-label" style={{ padding: '0 4px 8px' }}>
+            视觉效果
+          </div>
+          <div className="settings-group">
+            <div className="setting-row">
+              <div>
+                <div className="setting-label">硬件加速（液态玻璃模糊）</div>
+                <div className="setting-desc">
+                  {info?.hwAccel
+                    ? '已启用：背景实时模糊，观感最接近 macOS 26'
+                    : '已关闭：磨砂玻璃，更省电，虚拟机与远程桌面下更稳定'}
+                  {info?.gpuCrashed ? ' · 上次启用时 GPU 崩溃，已自动降级' : ''}
+                </div>
+              </div>
+              <div className="right">
+                <button
+                  className={`switch${info?.hwAccel ? ' on' : ''}`}
+                  onClick={() => void toggleHwAccel()}
+                />
+              </div>
             </div>
           </div>
-          <div className="right">
-            <button
-              className={`switch${info?.hwAccel ? ' on' : ''}`}
-              onClick={() => void toggleHwAccel()}
-            />
-          </div>
-        </div>
-      </div>
+        </>
+      )}
 
       <div className="side-label" style={{ padding: '0 4px 8px' }}>
         账号
@@ -227,16 +232,15 @@ export function Settings() {
         </div>
         <div className="setting-row">
           <div style={{ minWidth: 0 }}>
-            <div className="setting-label">本地数据</div>
+            <div className="setting-label">{info?.platform === 'android' ? '数据存储位置' : '本地数据'}</div>
             <div className="setting-desc path" title={info?.dataDir || ''}>
               {info?.dataDir || '—'}
             </div>
           </div>
           <div className="right">
-            <span style={{ fontSize: 12, color: 'var(--text-3)' }}>{playlists.length} 个歌单</span>
             <button className="btn ghost" disabled={dataBusy} onClick={() => void chooseDir()}>
               <FolderOpen size={14} />
-              更改位置
+              {info?.platform === 'android' ? '选择 U 盘' : '更改位置'}
             </button>
             <button className="btn ghost" onClick={() => void window.kumone?.app.openDataDir()}>
               打开
@@ -248,13 +252,21 @@ export function Settings() {
       {needRestart && (
         <div className="restart-bar">
           <div>
-            <div className="setting-label">设置已保存，重启后生效</div>
-            <div className="setting-desc">数据位置变更时，登录信息已一并复制到新位置</div>
+            <div className="setting-label">
+              {info?.platform === 'android' ? '已切换到外置存储' : '设置已保存，重启后生效'}
+            </div>
+            <div className="setting-desc">
+              {info?.platform === 'android'
+                ? '登录信息已复制到 U 盘，之后的新数据优先写入那里'
+                : '数据位置变更时，登录信息已一并复制到新位置'}
+            </div>
           </div>
           <div className="right">
-            <button className="btn primary" onClick={() => void window.kumone?.app.relaunch()}>
-              立即重启
-            </button>
+            {info?.platform !== 'android' && (
+              <button className="btn primary" onClick={() => void window.kumone?.app.relaunch()}>
+                立即重启
+              </button>
+            )}
             <button className="btn ghost" onClick={() => void resetDir()}>
               <RotateCcw size={14} />
               恢复默认
@@ -269,8 +281,14 @@ export function Settings() {
       <div className="settings-group">
         <div className="setting-row">
           <div>
-            <div className="setting-label">Kumone for Windows</div>
-            <div className="setting-desc">网易云音乐第三方客户端 · 苹果风格界面</div>
+            <div className="setting-label">
+              {info?.platform === 'android' ? 'Kumone for Android' : 'Kumone for Windows'}
+            </div>
+            <div className="setting-desc">
+              {info?.platform === 'android'
+                ? '网易云音乐第三方客户端 · 手机 / 平板 / 车机 / 电视'
+                : '网易云音乐第三方客户端 · 苹果风格界面'}
+            </div>
           </div>
           <div className="right">
             <span style={{ fontSize: 12, color: 'var(--text-2)' }}>v{info?.version || '1.0.0'}</span>

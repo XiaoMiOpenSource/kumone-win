@@ -80,7 +80,7 @@ export function Sidebar() {
               onClick={() => push({ name: 'playlist', id: p.id, title: p.name })}
               title={p.name}
             >
-              {p.coverImgUrl ? <img src={pic(p.coverImgUrl, 96)} alt="" /> : <Clock size={16} />}
+              {p.coverImgUrl ? <img src={pic(p.coverImgUrl, 96)} alt="" loading="lazy" decoding="async" /> : <Clock size={16} />}
               <span>{p.name}</span>
             </button>
           ))}

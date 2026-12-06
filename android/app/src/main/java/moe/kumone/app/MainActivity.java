@@ -1,5 +1,6 @@
 package moe.kumone.app;
 
+import android.content.Intent;
 import android.media.AudioAttributes;
 import android.media.AudioFocusRequest;
 import android.media.AudioManager;
@@ -9,18 +10,45 @@ import android.os.Bundle;
 import android.view.KeyEvent;
 import android.view.WindowManager;
 
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsControllerCompat;
 
 import com.getcapacitor.BridgeActivity;
+import com.getcapacitor.PluginHandle;
 
 public class MainActivity extends BridgeActivity {
 
     private MediaSession mediaSession;
     private AudioFocusRequest focusRequest;
 
+    /**
+     * Storage Access Framework picker, owned by the activity instead of the
+     * plugin: Capacitor's {@code @ActivityCallback} route never delivered a
+     * result on this TV box (the picker closed, the callback stayed silent).
+     * Registering here uses the plain androidx contract, which does.
+     */
+    private final ActivityResultLauncher<android.net.Uri> treeLauncher = registerForActivityResult(
+        new ActivityResultContracts.OpenDocumentTree(),
+        uri -> {
+            if (getBridge() == null) return;
+            PluginHandle handle = getBridge().getPlugin("KumoneStorage");
+            if (handle == null) return;
+            KumoneStoragePlugin plugin = (KumoneStoragePlugin) handle.getInstance();
+            if (plugin != null) plugin.onTreePicked(uri);
+        }
+    );
+
+    /** Called by the storage plugin when the user taps “选择 U 盘”. */
+    public void launchTreePicker() {
+        treeLauncher.launch(null);
+    }
+
     @Override
     public void onCreate(Bundle savedInstanceState) {
+        // must run before super.onCreate so Capacitor picks the plugin up
+        registerPlugin(KumoneStoragePlugin.class);
         super.onCreate(savedInstanceState);
 
         // draw behind the status / navigation bars — the web layer pads itself
@@ -69,12 +97,12 @@ public class MainActivity extends BridgeActivity {
         mediaSession.setCallback(new MediaSession.Callback() {
             @Override
             public void onPlay() {
-                sendMedia("toggle");
+                sendMedia("play");
             }
 
             @Override
             public void onPause() {
-                sendMedia("toggle");
+                sendMedia("pause");
             }
 
             @Override
@@ -128,10 +156,14 @@ public class MainActivity extends BridgeActivity {
         String action = null;
         switch (keyCode) {
             case KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE:
-            case KeyEvent.KEYCODE_MEDIA_PLAY:
-            case KeyEvent.KEYCODE_MEDIA_PAUSE:
             case KeyEvent.KEYCODE_HEADSETHOOK:
                 action = "toggle";
+                break;
+            case KeyEvent.KEYCODE_MEDIA_PLAY:
+                action = "play";
+                break;
+            case KeyEvent.KEYCODE_MEDIA_PAUSE:
+                action = "pause";
                 break;
             case KeyEvent.KEYCODE_MEDIA_NEXT:
                 action = "next";

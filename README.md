@@ -32,19 +32,19 @@
 
 未签名，首次运行会有 SmartScreen 提示，点「更多信息 → 仍要运行」。也可用免安装版：下载后运行 `Kumone.exe`，数据存放在 `%APPDATA%\Kumone`。
 
-### Android 版 1.2.0（2026-12-06）
+### Android 版 1.2.1（2026-12-06）
 
-同一个仓库的 Capacitor 构建，与桌面版共用 `src/` 和全部接口逻辑。从 [Releases](https://github.com/XiaoMiOpenSource/kumone-win/releases/latest) 下载 `Kumone-1.2.0-android.apk`（3.4 MB）。
+同一个仓库的 Capacitor 构建，与桌面版共用 `src/` 和全部接口逻辑。从 [Releases](https://github.com/XiaoMiOpenSource/kumone-win/releases/latest) 下载 `Kumone-1.2.1-android.apk`（3.4 MB）。
 
 | 项 | 值 |
 | --- | --- |
-| 文件 | `Kumone-1.2.0-android.apk` |
-| 大小 | 3,580,631 字节（3.41 MB） |
-| sha256 | `feada79c9934fa0019b285811942fa3c147691e2b96a3e643d9411c73e7a88a2` |
+| 文件 | `Kumone-1.2.1-android.apk` |
+| 大小 | 3,587,444 字节（3.42 MB） |
+| sha256 | `e39f878b5e7a22d49315f0f3aafddafa5b946738453c7df9a60dbc9fb05b475b` |
 | 系统 | Android 7.0+（arm64-v8a / armeabi-v7a） |
 | 签名 | `CN=Kumone` 自签名，非应用商店分发 |
 
-安装：`adb install -r Kumone-1.2.0-android.apk`，或拷到手机点安装。
+安装：`adb install -r Kumone-1.2.1-android.apk`，或拷到手机点安装。
 
 自适应规则：手机竖屏 → 底部 tab + 迷你播放条；手机横屏 / 车机 / 平板 → 左侧栏 + 完整播放条；电视 → 遥控器焦点环 + 媒体键接管。构建、签名与调试见 [docs/android.md](docs/android.md)。
 
@@ -211,6 +211,16 @@ scripts/               dev 启动器、图标渲染、CDP 调试、接口自测
 **实测**：安装包 `Kumone-1.1.5-setup.exe` 100.80 MB（-17.4%），`win-unpacked` 280.7 MB（-31.2%）；删组件后 GPU 路径仍是 `ANGLE (NVIDIA RTX 3080, Direct3D11)`，软件合成路径（`--disable-gpu`）与播放均正常。
 
 **剩下的 281 MB 基本是 Electron 运行时本身**：`Kumone.exe` 单文件 239 MB（Chromium + Node + V8 快照）、`resources.pak` 12.8 MB、`icudtl.dat` 10.3 MB，这几项不能再砍。要继续下探只能换运行时（Tauri 约 10 MB 量级，但要重写整个壳层）。
+
+## 1.2.1 安卓
+
+- **插上 U 盘就自动用**：每次启动先问系统有没有挂载好的可移动卷（`getExternalFilesDirs` 的第二项及以后），有就直接把数据目录绑到那块盘的 `Android/data/moe.kumone.app/files/KumoneData`，不弹任何权限框；首次安装时插着盘也能直接生效。
+- **也能手动指定**：设置 →「数据存储位置」→「选择 U 盘」，用系统存储访问框架挑一个目录（支持 SD 卡与任意文件夹），登录态当场复制过去，之后每次写入（cookie 刷新、设备号）都会在 240ms 内同步；手动选择优先级高于自动检测。
+- **拔盘不丢登录**：外置卷不可用时自动回落到应用私有存储，插回来再同步；点「恢复默认」会关掉自动绑定，不会下次启动又自己跑回 U 盘。
+- **SAF 选择器回调修复**：Capacitor 的 `@ActivityCallback` 在这台电视上一次都没回调（选择器关了、回调沉默），改成 `MainActivity` 自己注册 `ActivityResultLauncher(OpenDocumentTree)`，结果直接交给插件。
+- **性能**：歌曲地址缓存 10 分钟（同一首歌第二次起 0ms 返回）、相同接口调用合并成一次（in-flight 去重）、列表封面 `loading="lazy"`、CapacitorHttp 加 8s 连接 / 15s 读取超时，弱网和拔盘时不再无限等待。
+- **交互修复**：双击缩放防护不再吞掉按钮连点；媒体键 `stop` 改为「暂停 + 回到开头」而不是清空队列，`play` / `pause` 分别精确映射；Android 上隐藏「桌面歌词」开关与硬件加速分组。
+- **构建**：versionCode 10201 / versionName 1.2.1。
 
 ## 1.2.0 安卓版
 

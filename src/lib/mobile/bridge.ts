@@ -9,11 +9,14 @@
  * eapi requests are not blocked by CORS.
  */
 import { installBufferShim } from './shims/buffer';
+import { externalInfo, openExternal, pickExternal, resetExternal } from './external-store';
 import * as netModule from '../../../electron/netease.cjs';
 import * as unblockModule from '../../../electron/unblock.cjs';
 import * as unblockMetaModule from '../../../electron/unblock-meta.cjs';
 
-const APP_VERSION = '1.2.0';
+// Injected by vite.config.android.mts from package.json, so a version bump never
+// leaves the About screen lying.
+const APP_VERSION = import.meta.env.VITE_APP_VERSION || '1.2.1';
 
 type AnyRecord = Record<string, unknown>;
 
@@ -35,6 +38,34 @@ const metaByRef = pick<(track: AnyRecord, ref: AnyRecord) => Promise<AnyRecord |
   unblockMetaModule as AnyRecord,
   'byRef'
 );
+
+/**
+ * Resolved stream URLs stay valid for ~20 minutes, so a 10 minute memory cache
+ * is safe and keeps a re-play from re-querying five quality levels plus four
+ * unlock providers. The map is small and evicted oldest-first.
+ */
+const URL_TTL = 10 * 60 * 1000;
+const urlCache = new Map<string, { at: number; value: AnyRecord }>();
+
+function rememberUrl(key: string, value: AnyRecord): void {
+  if (urlCache.size >= 160) {
+    const oldest = urlCache.keys().next().value;
+    if (oldest !== undefined) urlCache.delete(oldest);
+  }
+  urlCache.set(key, { at: Date.now(), value });
+}
+
+function recallUrl(key: string): AnyRecord | null {
+  const hit = urlCache.get(key);
+  if (!hit) return null;
+  if (Date.now() - hit.at > URL_TTL) {
+    urlCache.delete(key);
+    return null;
+  }
+  urlCache.delete(key);
+  urlCache.set(key, hit);
+  return hit.value;
+}
 
 export function createBridge() {
   installBufferShim();
@@ -126,15 +157,30 @@ export function createBridge() {
       const track = trackOrId && typeof trackOrId === 'object' ? trackOrId : null;
       const id = track ? track.id : trackOrId;
       const lv = level || 'exhigh';
+      const cacheKey = `${id}|${lv}`;
+      const cached = recallUrl(cacheKey);
+      if (cached) return cached;
+
       const order = ['lossless', 'hires', 'exhigh', 'higher', 'standard'];
       const idx = Math.max(0, order.indexOf(lv));
       const hit = await (net as any).playableUrl(id, lv, order.slice(idx + 1));
-      if (hit) return { ...hit, source: 'netease', label: '网易云' };
+      if (hit) {
+        const value = { ...hit, source: 'netease', label: '网易云' };
+        rememberUrl(cacheKey, value);
+        return value;
+      }
       if (!track) return null;
       const unlocked = await resolveUnblock(track);
       if (!unlocked) return null;
-      if (unlocked.ref) unlockRefs.set(String(id), unlocked.ref);
-      return {
+      if (unlocked.ref) {
+        unlockRefs.set(String(id), unlocked.ref);
+        // A TV session can walk through hundreds of grey tracks; keep the map bounded.
+        if (unlockRefs.size > 200) {
+          const oldest = unlockRefs.keys().next().value;
+          if (oldest !== undefined) unlockRefs.delete(oldest);
+        }
+      }
+      const value = {
         url: unlocked.url,
         br: unlocked.quality || 0,
         size: 0,
@@ -145,6 +191,8 @@ export function createBridge() {
         attempted: unlocked.attempted,
         ref: unlocked.ref || null,
       };
+      rememberUrl(cacheKey, value);
+      return value;
     },
     'song.lyric': async (trackOrId: any) => {
       const id = trackOrId && typeof trackOrId === 'object' ? trackOrId.id : trackOrId;
@@ -186,16 +234,38 @@ export function createBridge() {
     'search.default': () => net.searchDefault(),
   };
 
+  // Coalesce identical in-flight calls: the home page asks for the daily list,
+  // toplists and new albums in parallel and a route change re-mounts the page,
+  // so the same request used to hit the network twice.
+  const inflight = new Map<string, Promise<{ ok: boolean; data?: unknown; error?: string; code?: number }>>();
+
   async function call(method: string, ...args: any[]) {
     const fn = api[method];
     if (!fn) return { ok: false, error: `未知接口 ${method}`, code: -1 };
+
+    let sig = method;
     try {
-      await jarReady;
-      const data = await fn(...args);
-      return { ok: true, data: data === undefined ? null : data };
-    } catch (err: any) {
-      return { ok: false, error: err?.message || '请求失败', code: err?.code ?? -1 };
+      sig += `|${JSON.stringify(args)}`;
+    } catch {
+      sig += `|${Math.random()}`; // circular arguments: never coalesce
     }
+    const running = inflight.get(sig);
+    if (running) return running;
+
+    const job = (async () => {
+      try {
+        await jarReady;
+        const data = await fn(...args);
+        return { ok: true, data: data === undefined ? null : data };
+      } catch (err: any) {
+        return { ok: false, error: err?.message || '请求失败', code: err?.code ?? -1 };
+      }
+    })().finally(() => {
+      inflight.delete(sig);
+    });
+
+    inflight.set(sig, job);
+    return job;
   }
 
   const noop = () => undefined;
@@ -234,19 +304,22 @@ export function createBridge() {
       },
     },
     app: {
-      info: async () => ({
-        version: APP_VERSION,
-        platform: 'android',
-        dataDir: '应用私有存储',
-        dataDirCustom: false,
-        hwAccel: true,
-        gpuCrashed: false,
-      }),
+      info: async () => {
+        const ext = await externalInfo();
+        return {
+          version: APP_VERSION,
+          platform: 'android',
+          dataDir: ext.active ? `U 盘 · ${ext.name || '外置存储'}` : '应用私有存储',
+          dataDirCustom: !!ext.active,
+          hwAccel: true,
+          gpuCrashed: false,
+        };
+      },
       setNativeTheme: noop,
       setHwAccel: async () => true,
-      chooseDataDir: async () => ({ ok: false, canceled: true }),
-      resetDataDir: async () => ({ ok: false }),
-      openDataDir: async () => false,
+      chooseDataDir: () => pickExternal(),
+      resetDataDir: () => resetExternal(),
+      openDataDir: () => openExternal(),
       relaunch: async () => false,
     },
     clipboard: {

@@ -146,7 +146,7 @@ export function PlayerBar() {
 
       <div className="pb-right">
         <button
-          className="icon-btn"
+          className="icon-btn pb-lyrics"
           onClick={() => {
             if (desktopLyrics) {
               setDesktopLyrics(false);

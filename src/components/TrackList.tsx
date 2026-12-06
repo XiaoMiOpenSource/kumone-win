@@ -31,7 +31,7 @@ function PlaylistPicker({ track, onClose }: { track: Track; onClose: () => void 
       <div className="picker" onMouseDown={(e) => e.stopPropagation()}>
         <div className="picker-head">添加到歌单</div>
         <div className="picker-track">
-          {track.picUrl && <img src={pic(track.picUrl, 80)} alt="" />}
+          {track.picUrl && <img src={pic(track.picUrl, 80)} alt="" loading="lazy" decoding="async" />}
           <div>
             <div className="pt">{track.name}</div>
             <div className="pa">{joinArtists(track.artists)}</div>
@@ -43,7 +43,7 @@ function PlaylistPicker({ track, onClose }: { track: Track; onClose: () => void 
           {playlists.map((p) => (
             <button key={p.id} className="picker-item" onClick={() => handle(p.id, p.name)} disabled={busy === p.id}>
               {p.coverImgUrl ? (
-                <img src={pic(p.coverImgUrl, 72)} alt="" />
+                <img src={pic(p.coverImgUrl, 72)} alt="" loading="lazy" decoding="async" />
               ) : (
                 <span className="picker-ph">
                   <Disc3 size={16} />

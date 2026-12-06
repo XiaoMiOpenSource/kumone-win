@@ -16,6 +16,8 @@ type CapHttp = {
     headers?: Record<string, string>;
     data?: unknown;
     responseType?: string;
+    connectTimeout?: number;
+    readTimeout?: number;
   }) => Promise<CapHttpResponse>;
 };
 
@@ -57,7 +59,17 @@ export function installNativeFetch(): void {
 
     const data = readBody(init?.body ?? null);
 
-    const res = await http.request({ url, method, headers, data, responseType: 'text' });
+    const res = await http.request({
+      url,
+      method,
+      headers,
+      data,
+      responseType: 'text',
+      // Without these a dead cell / unplugged stick leaves a request hanging for
+      // a minute and the page never leaves its skeleton state.
+      connectTimeout: 8000,
+      readTimeout: 15000,
+    });
     const text = typeof res.data === 'string' ? res.data : JSON.stringify(res.data ?? '');
 
     const out = new Headers();
