@@ -1,10 +1,61 @@
 import { create } from 'zustand';
-import { persist } from 'zustand/middleware';
+import { createJSONStorage, persist } from 'zustand/middleware';
 import { api, pic } from './api';
 import type { Playlist, Profile, RouteState, Track } from './types';
 
 const audio = new Audio();
 audio.preload = 'auto';
+
+/**
+ * Where to resume the restored track, in seconds. Set while rehydrating and
+ * consumed once the audio element knows its duration.
+ */
+let resumeAt = 0;
+
+/**
+ * Writing the whole player state four times a second (timeupdate) is wasteful on
+ * a WebView. Coalesce writes and flush on pagehide.
+ */
+let persistTimer = 0;
+let pendingWrite: { name: string; value: string } | null = null;
+
+const flushPersist = () => {
+  if (persistTimer) {
+    window.clearTimeout(persistTimer);
+    persistTimer = 0;
+  }
+  if (!pendingWrite) return;
+  try {
+    window.localStorage.setItem(pendingWrite.name, pendingWrite.value);
+  } catch {
+    /* quota or private mode: keep playing without persistence */
+  }
+  pendingWrite = null;
+};
+
+const playerStorage = {
+  getItem: (name: string) => {
+    try {
+      return window.localStorage.getItem(name);
+    } catch {
+      return null;
+    }
+  },
+  setItem: (name: string, value: string) => {
+    pendingWrite = { name, value };
+    if (persistTimer) return;
+    persistTimer = window.setTimeout(flushPersist, 1200);
+  },
+  removeItem: (name: string) => {
+    try {
+      window.localStorage.removeItem(name);
+    } catch {
+      /* ignore */
+    }
+  },
+};
+
+if (typeof window !== 'undefined') window.addEventListener('pagehide', flushPersist);
 
 export type PlayMode = 'order' | 'repeat-all' | 'repeat-one' | 'shuffle';
 
@@ -44,6 +95,8 @@ interface PlayerStore {
   removeFromQueue: (index: number) => void;
   clearQueue: () => void;
   addToQueue: (tracks: Track[]) => number;
+  /** scale the output for a moment (navigation prompts duck the music) */
+  duck: (factor: number) => void;
 }
 
 function trackMediaMetadata(track: Track | null) {
@@ -181,6 +234,26 @@ export const usePlayer = create<PlayerStore>()(
           }
           audio.src = data.url;
           audio.currentTime = 0;
+          const resume = resumeAt;
+          resumeAt = 0;
+          if (resume > 1) {
+            audio.addEventListener(
+              'loadedmetadata',
+              () => {
+                const dur = audio.duration;
+                const at = Number.isFinite(dur) && dur > 0 ? Math.min(resume, dur - 1) : resume;
+                if (at > 0) {
+                  try {
+                    audio.currentTime = at;
+                    set({ progress: at });
+                  } catch {
+                    /* seek rejected before the media is ready */
+                  }
+                }
+              },
+              { once: true }
+            );
+          }
           await audio.play();
         } catch (e: any) {
           reportUnavailable(e?.message || '播放失败');
@@ -492,18 +565,54 @@ export const usePlayer = create<PlayerStore>()(
           }
           return added.length;
         },
+        duck: (factor) => {
+          const { volume, muted } = get();
+          const f = Number.isFinite(factor) ? Math.max(0, Math.min(1, factor)) : 1;
+          audio.volume = muted ? 0 : Math.max(0, Math.min(1, volume * f));
+        },
       };
     },
     {
       name: 'kumone.player',
-      // Older builds could leave a queue/current object in storage; only the four
-      // settings below are ours, everything else comes from the fresh default state.
+      storage: createJSONStorage(() => playerStorage),
+      // Restore the queue and where the listener left off, but never start audio on
+      // boot: a head unit that starts singing the moment it powers up is hostile.
       merge: (persisted, current) => {
         const saved = (persisted || {}) as Partial<PlayerStore>;
         const mode = saved.mode;
         const level = saved.level;
+        const raw = Array.isArray(saved.queue) ? (saved.queue as unknown[]) : [];
+        const queue: Track[] = raw
+          .filter(
+            (item): item is Track =>
+              !!item &&
+              typeof item === 'object' &&
+              typeof (item as Track).id === 'number' &&
+              typeof (item as Track).name === 'string'
+          )
+          .slice(0, 300)
+          .map((t) => ({
+            ...t,
+            artists: Array.isArray(t.artists) ? t.artists : [],
+            album: t.album || { id: 0, name: '', picUrl: '' },
+          }));
+        const savedIndex = Number.isInteger(saved.index) ? (saved.index as number) : -1;
+        const index = queue.length && savedIndex >= 0 ? Math.max(0, Math.min(queue.length - 1, savedIndex)) : -1;
+        const savedProgress = Number.isFinite(saved.progress) ? (saved.progress as number) : 0;
+        resumeAt = index >= 0 ? Math.max(0, Math.min(savedProgress, 6 * 3600)) : 0;
+        const restored = index >= 0 ? queue[index] : null;
         return {
           ...current,
+          queue,
+          index,
+          current: restored,
+          progress: resumeAt,
+          duration: restored ? (restored.duration || 0) / 1000 : 0,
+          playing: false,
+          loading: false,
+          error: null,
+          source: null,
+          unlockedLyric: null,
           volume: Number.isFinite(saved.volume) ? Math.min(1, Math.max(0, saved.volume as number)) : current.volume,
           muted: typeof saved.muted === 'boolean' ? saved.muted : current.muted,
           mode:
@@ -521,7 +630,16 @@ export const usePlayer = create<PlayerStore>()(
               : current.level,
         };
       },
-      partialize: (s) => ({ volume: s.volume, muted: s.muted, mode: s.mode, level: s.level }),
+      partialize: (s) => ({
+        volume: s.volume,
+        muted: s.muted,
+        mode: s.mode,
+        level: s.level,
+        // Keep the head of the queue so `index` stays valid; long queues are rare.
+        queue: s.queue.slice(0, 300),
+        index: s.index >= 0 && s.index < 300 ? s.index : -1,
+        progress: Math.max(0, Math.floor(s.progress)),
+      }),
       onRehydrateStorage: () => (state) => {
         if (state) {
           audio.volume = Math.min(1, Math.max(0, Number.isFinite(state.volume) ? state.volume : 0.72));

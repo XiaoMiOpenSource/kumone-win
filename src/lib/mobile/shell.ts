@@ -118,4 +118,11 @@ export function installMobileShell() {
     }
     return action;
   };
+
+  // Audio focus: a head unit mixes navigation prompts, calls and the radio on
+  // top of us. MainActivity reports focus changes; duck or pause accordingly.
+  (window as unknown as { __kumoneDuck?: (factor: number) => string }).__kumoneDuck = (factor) => {
+    usePlayer.getState().duck(factor);
+    return 'ok';
+  };
 }

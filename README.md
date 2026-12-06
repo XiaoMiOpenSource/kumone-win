@@ -32,19 +32,19 @@
 
 未签名，首次运行会有 SmartScreen 提示，点「更多信息 → 仍要运行」。也可用免安装版：下载后运行 `Kumone.exe`，数据存放在 `%APPDATA%\Kumone`。
 
-### Android 版 1.2.2（2026-12-06）
+### Android 版 1.2.3（2026-12-06）
 
-同一个仓库的 Capacitor 构建，与桌面版共用 `src/` 和全部接口逻辑。从 [Releases](https://github.com/XiaoMiOpenSource/kumone-win/releases/latest) 下载 `Kumone-1.2.2-android.apk`（3.4 MB）。
+同一个仓库的 Capacitor 构建，与桌面版共用 `src/` 和全部接口逻辑。从 [Releases](https://github.com/XiaoMiOpenSource/kumone-win/releases/latest) 下载 `Kumone-1.2.3-android.apk`（3.4 MB）。
 
 | 项 | 值 |
 | --- | --- |
-| 文件 | `Kumone-1.2.2-android.apk` |
-| 大小 | 3,590,318 字节（3.42 MB） |
-| sha256 | `4106e9ea1153393f5af056c59fe718b0339e0471ffc909c4030fecaf6b046c3d` |
+| 文件 | `Kumone-1.2.3-android.apk` |
+| 大小 | 3,591,697 字节（3.43 MB） |
+| sha256 | `5a3c667b872c5d3d8b96e7345f0967446f9efd1647d3b5e45d7b184068af2797` |
 | 系统 | Android 7.0+（arm64-v8a / armeabi-v7a） |
 | 签名 | `CN=Kumone` 自签名，非应用商店分发 |
 
-安装：`adb install -r Kumone-1.2.2-android.apk`，或拷到手机点安装。名爵 MG4 车机必须带安装来源：`adb install -r -i com.zone.hmi.appstore Kumone-1.2.2-android.apk`，细节见 [docs/mg4.md](docs/mg4.md)。
+安装：`adb install -r Kumone-1.2.3-android.apk`，或拷到手机点安装。名爵 MG4 车机必须带安装来源：`adb install -r -i com.zone.hmi.appstore Kumone-1.2.3-android.apk`，细节见 [docs/mg4.md](docs/mg4.md)。
 
 自适应规则：手机竖屏 → 底部 tab + 迷你播放条；手机横屏 / 车机 / 平板 → 左侧栏 + 完整播放条；电视 → 遥控器焦点环 + 媒体键接管。构建、签名与调试见 [docs/android.md](docs/android.md)。
 
@@ -212,6 +212,15 @@ scripts/               dev 启动器、图标渲染、CDP 调试、接口自测
 
 **剩下的 281 MB 基本是 Electron 运行时本身**：`Kumone.exe` 单文件 239 MB（Chromium + Node + V8 快照）、`resources.pak` 12.8 MB、`icudtl.dat` 10.3 MB，这几项不能再砍。要继续下探只能换运行时（Tauri 约 10 MB 量级，但要重写整个壳层）。
 
+## 1.2.3 车机可用性
+
+产品核查后补的三处「上车就能用」缺口：
+
+- **上车续播**：队列、当前曲目与播放进度现在会保存（写入去抖 1.2 s），冷启动恢复但不自动出声；首页顶部出现「继续播放」条，一次点击从上次的位置接着放（实测从 26 s 续上，不是从头）。
+- **触控目标**：`.icon-btn` 30→46、`.btn` 32→46、侧栏项 32→48、播放键 36→46（≥1500 px 时 48/50/54），并给播放键加 `min-width/min-height` —— 弹性容器会把 `width` 压回 34，只有 `min-*` 挡得住。判定按 `data-platform="android"`，不用 `pointer: coarse`（电视上报的是精确指针）。
+- **音频焦点**：`MainActivity` 接管 `AUDIOFOCUS_LOSS/TRANSIENT/CAN_DUCK`，导航播报或来电时暂停或降到 25%，结束后续播；只有「因别人抢焦点才暂停」的情况才自动恢复。
+
+构建：versionCode 10203 / versionName 1.2.3。
 ## 1.2.2 车机
 
 面向名爵 MG4（德赛西威 8155 / Android 11 AAOS / WebView 83）的兼容构建。
@@ -219,7 +228,7 @@ scripts/               dev 启动器、图标渲染、CDP 调试、接口自测
 - **按 Chrome 83 构建**：`vite.config.android.mts` 改用 Lightning CSS 并把 target 定为 `chrome83`，产物里 `inset:` 已展开成 `top/right/bottom/left`（Chrome 87 才有该简写）。
 - **aspect-ratio 兜底**：WebView 83 没有 `aspect-ratio`，卡片封面会塌成 0 高；`src/styles.css` 末尾用 `@supports not (aspect-ratio: 1 / 1)` 切成 `padding-bottom: 100%` + 绝对定位兜底。
 - **15.6" 2.5K 字号**：车机视距约 70 cm，`min-width: 1500px` 下把页面标题、卡片标题、列表行、侧栏项整体放大一档。
-- **安装必须带来源**：`adb install -r -i com.zone.hmi.appstore Kumone-1.2.2-android.apk`，少了 `-i` 车机 launcher 不显示图标。
+- **安装必须带来源**：`adb install -r -i com.zone.hmi.appstore Kumone-1.2.3-android.apk`，少了 `-i` 车机 launcher 不显示图标。
 - 车机适配说明、已知限制与环境细节见 [docs/mg4.md](docs/mg4.md)。
 
 ## 1.2.1 安卓

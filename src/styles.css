@@ -331,7 +331,7 @@ flex-direction:column;align-items:center;gap:4px;min-width:0;display:flex}
 .pb-controls {
 align-items:center;gap:6px;display:flex}
 .pb-play {
-color:#101014;width:36px;height:36px;transition:transform .14s var(--ease), opacity .14s var(--ease), box-shadow .14s var(--ease);background:radial-gradient(120% 120% at 30% 20%,#fff,#ececf1 58%,#d5d5db);border-radius:50%;place-items:center;display:grid;box-shadow:inset 0 1px #fffffff2,inset 0 -1px #0000001f,0 6px 18px #00000042}
+color:#101014;flex:0 0 auto;width:36px;height:36px;transition:transform .14s var(--ease), opacity .14s var(--ease), box-shadow .14s var(--ease);background:radial-gradient(120% 120% at 30% 20%,#fff,#ececf1 58%,#d5d5db);border-radius:50%;place-items:center;display:grid;box-shadow:inset 0 1px #fffffff2,inset 0 -1px #0000001f,0 6px 18px #00000042}
 .pb-play:hover {
 transform:scale(1.07);box-shadow:inset 0 1px #fff,0 8px 24px #0000004d}
 .pb-play:active {
@@ -875,9 +875,9 @@ html[data-platform="android"][data-layout="tabs"] .pb-center {
 html[data-platform="android"][data-layout="tabs"] .progress-row {
   display: none;
 }
-html[data-platform="android"][data-layout="tabs"] .pb-controls > .icon-btn:nth-child(1),
-html[data-platform="android"][data-layout="tabs"] .pb-controls > .icon-btn:nth-child(5),
-html[data-platform="android"][data-layout="tabs"] .pb-controls > .icon-btn:nth-child(6) {
+html[data-platform="android"] .pb-controls > .icon-btn:nth-child(1),
+html[data-platform="android"] .pb-controls > .icon-btn:nth-child(5),
+html[data-platform="android"] .pb-controls > .icon-btn:nth-child(6) {
   display: none;
 }
 html[data-platform="android"][data-layout="tabs"] .pb-right,
@@ -940,7 +940,7 @@ html[data-platform="android"][data-layout="rail"] .sidebar {
   padding-top: calc(8px + env(safe-area-inset-top, 0px));
 }
 html[data-platform="android"][data-layout="rail"] .side-item {
-  height: 42px;
+  height: 48px;
   font-size: 14px;
 }
 html[data-platform="android"][data-layout="rail"] .side-playlist {
@@ -1079,5 +1079,155 @@ html[data-platform="android"] .pb-lyrics {
   }
   html[data-platform="android"] .detail-desc {
     font-size: 14px;
+  }
+}
+
+/* Continue-where-you-left-off: the first thing a driver needs, one tap away */
+.resume-bar {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  margin: 0 0 22px;
+  padding: 12px 16px;
+  text-align: left;
+  border-radius: var(--radius-l);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0.02)), var(--glass);
+  box-shadow: inset 0 1px 0 var(--glass-hl), inset 0 0 0 1px var(--glass-edge-dim), var(--glass-shadow);
+  backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat));
+  transition: transform 180ms var(--ease), box-shadow 180ms var(--ease);
+}
+.resume-bar:hover {
+  transform: translateY(-1px);
+}
+.resume-bar:active {
+  transform: translateY(0);
+}
+.resume-art {
+  width: 52px;
+  height: 52px;
+  flex: 0 0 auto;
+  border-radius: 12px;
+  object-fit: cover;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28);
+}
+.resume-text {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  flex-direction: column;
+  gap: 2px;
+}
+.resume-eyebrow {
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #ff6b7f;
+}
+.resume-title {
+  font-size: 15px;
+  font-weight: 650;
+  color: var(--text);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.resume-sub {
+  font-size: 12.5px;
+  color: var(--text-3);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.resume-play {
+  display: grid;
+  flex: 0 0 auto;
+  width: 44px;
+  height: 44px;
+  color: #101014;
+  border-radius: 50%;
+  place-items: center;
+  background: radial-gradient(120% 120% at 30% 20%, #fff, #ececf1 58%, #d5d5db);
+  box-shadow: inset 0 1px #fffffff2, inset 0 -1px #0000001f, 0 6px 18px #00000042;
+}
+
+/* Touch targets: 30px icons are fine with a mouse, unusable at 100 km/h.
+   Not keyed on `pointer: coarse` — the TV reports fine pointers although it is
+   driven by a D-pad, and head units vary. The platform flag is the reliable one. */
+html[data-platform="android"] .icon-btn {
+  width: 40px;
+  height: 40px;
+  border-radius: 13px;
+}
+html[data-platform="android"] .btn {
+  height: 40px;
+  padding: 0 18px;
+  font-size: 14px;
+}
+html[data-platform="android"] .side-item {
+  height: 44px;
+  font-size: 15px;
+}
+html[data-platform="android"] .pb-play {
+  min-width: 46px;
+  min-height: 46px;
+  width: 46px;
+  height: 46px;
+}
+html[data-platform="android"] .chip {
+  height: 38px;
+  padding: 0 15px;
+}
+html[data-platform="android"] .select-btn {
+  height: 42px;
+}
+html[data-platform="android"] .track-row td {
+  padding-top: 9px;
+  padding-bottom: 9px;
+}
+@media (min-width: 900px) {
+  html[data-platform="android"] .icon-btn {
+    width: 46px;
+    height: 46px;
+  }
+  html[data-platform="android"] .btn {
+    height: 46px;
+  }
+  html[data-platform="android"] .side-item {
+    height: 48px;
+  }
+  html[data-platform="android"] .pb-play {
+    min-width: 52px;
+    min-height: 52px;
+    width: 52px;
+    height: 52px;
+  }
+  html[data-platform="android"] .track-row td {
+    padding-top: 11px;
+    padding-bottom: 11px;
+  }
+}
+@media (min-width: 1500px) {
+  html[data-platform="android"] .icon-btn {
+    width: 48px;
+    height: 48px;
+  }
+  html[data-platform="android"] .side-item {
+    height: 50px;
+    font-size: 16px;
+  }
+  html[data-platform="android"] .pb-play {
+    min-width: 54px;
+    min-height: 54px;
+    width: 54px;
+    height: 54px;
+  }
+  html[data-platform="android"] .resume-art {
+    width: 60px;
+    height: 60px;
+  }
+  html[data-platform="android"] .resume-title {
+    font-size: 16px;
   }
 }

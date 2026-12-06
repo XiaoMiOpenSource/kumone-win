@@ -23,6 +23,9 @@ public class MainActivity extends BridgeActivity {
     private MediaSession mediaSession;
     private AudioFocusRequest focusRequest;
 
+    /** true when playback was paused only because something else took the focus */
+    private boolean pausedByFocus;
+
     /**
      * Storage Access Framework picker, owned by the activity instead of the
      * plugin: Capacitor's {@code @ActivityCallback} route never delivered a
@@ -97,11 +100,13 @@ public class MainActivity extends BridgeActivity {
         mediaSession.setCallback(new MediaSession.Callback() {
             @Override
             public void onPlay() {
+                pausedByFocus = false;
                 sendMedia("play");
             }
 
             @Override
             public void onPause() {
+                pausedByFocus = false;
                 sendMedia("pause");
             }
 
@@ -138,12 +143,48 @@ public class MainActivity extends BridgeActivity {
                             .setUsage(AudioAttributes.USAGE_MEDIA)
                             .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
                             .build())
-                    .setOnAudioFocusChangeListener(change -> { })
+                    .setOnAudioFocusChangeListener(this::onAudioFocusChange)
                     .build();
             am.requestAudioFocus(focusRequest);
         }
     }
 
+    /**
+     * A head unit mixes navigation prompts, phone calls and the radio on top of
+     * us. Pause for transient loss, duck for "can duck", and only resume by
+     * ourselves when we were the ones who paused.
+     */
+    private void onAudioFocusChange(int change) {
+        switch (change) {
+            case AudioManager.AUDIOFOCUS_LOSS:
+                pausedByFocus = false;
+                sendMedia("pause");
+                break;
+            case AudioManager.AUDIOFOCUS_LOSS_TRANSIENT:
+                pausedByFocus = true;
+                sendMedia("pause");
+                break;
+            case AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK:
+                sendDuck(0.25f);
+                break;
+            case AudioManager.AUDIOFOCUS_GAIN:
+                sendDuck(1f);
+                if (pausedByFocus) {
+                    pausedByFocus = false;
+                    sendMedia("play");
+                }
+                break;
+            default:
+                break;
+        }
+    }
+
+    private void sendDuck(float factor) {
+        if (getBridge() != null && getBridge().getWebView() != null) {
+            getBridge().getWebView().evaluateJavascript(
+                    "window.__kumoneDuck && window.__kumoneDuck(" + factor + ")", null);
+        }
+    }
     private void sendMedia(String action) {
         if (getBridge() != null && getBridge().getWebView() != null) {
             getBridge().getWebView().evaluateJavascript(

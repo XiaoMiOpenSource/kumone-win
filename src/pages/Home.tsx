@@ -4,7 +4,7 @@ import { api, pic } from '../lib/api';
 import { useAsync } from '../lib/hooks';
 import { Card, CardSkeleton, Empty } from '../components/ui';
 import { useLibrary, useNav, usePlayer, useUi } from '../lib/store';
-import { greeting, dateLabel, playCount } from '../lib/format';
+import { greeting, dateLabel, playCount, secondsToTime, joinArtists } from '../lib/format';
 import { playPlaylist } from '../lib/actions';
 
 function Section({ title, more, children }: { title: string; more?: () => void; children: React.ReactNode }) {
@@ -29,6 +29,10 @@ export function Home() {
   const notify = useUi((s) => s.notify);
   const playQueue = usePlayer((s) => s.playQueue);
   const playFm = usePlayer((s) => s.playFm);
+  const resume = usePlayer((s) => s.current);
+  const resumePlaying = usePlayer((s) => s.playing);
+  const resumeAt = usePlayer((s) => s.progress);
+  const resumeDur = usePlayer((s) => s.duration);
 
   const daily = useAsync(() => api.daily(), [profile?.userId]);
   const radar = useAsync(() => (profile ? api.radar() : Promise.resolve([] as any[])), [profile?.userId]);
@@ -65,6 +69,23 @@ export function Home() {
           </button>
         </div>
       </div>
+
+      {resume && !resumePlaying ? (
+        <button className="resume-bar" onClick={() => usePlayer.getState().toggle()} title="继续上次播放">
+          <img className="resume-art" src={pic(resume.picUrl || resume.album?.picUrl, 96)} alt="" />
+          <span className="resume-text">
+            <span className="resume-eyebrow">继续播放</span>
+            <span className="resume-title">{resume.name}</span>
+            <span className="resume-sub">
+              {joinArtists(resume.artists) || '未知歌手'}
+              {resumeAt > 1 && resumeDur > 0 ? ` · ${secondsToTime(resumeAt)} / ${secondsToTime(resumeDur)}` : ''}
+            </span>
+          </span>
+          <span className="resume-play">
+            <Play size={18} fill="currentColor" strokeWidth={0} />
+          </span>
+        </button>
+      ) : null}
 
       <div className="row" style={{ marginBottom: 34 }}>
         <button className="daily-card" onClick={playDaily} style={{ textAlign: 'left' }}>
