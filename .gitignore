@@ -25,3 +25,6 @@ Thumbs.db
 # local data
 session/
 *.local
+
+# scratch screenshots kept in repo root during development
+/*.png
