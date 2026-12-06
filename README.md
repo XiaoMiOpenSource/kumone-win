@@ -16,7 +16,7 @@
 
 ## 下载
 
-从 [Releases](https://github.com/XiaoMiOpenSource/kumone-win/releases/latest) 下载 `Kumone-1.1.4-setup.exe`，双击安装即可（Windows 10 / 11 x64，未签名，首次运行会有 SmartScreen 提示，点「更多信息 → 仍要运行」）。
+从 [Releases](https://github.com/XiaoMiOpenSource/kumone-win/releases/latest) 下载 `Kumone-1.1.5-setup.exe`，双击安装即可（Windows 10 / 11 x64，未签名，首次运行会有 SmartScreen 提示，点「更多信息 → 仍要运行」）。
 
 也可用免安装版：下载后在任意目录运行 `Kumone.exe`，数据存放在 `%APPDATA%\Kumone`。
 
