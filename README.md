@@ -14,6 +14,12 @@
 把 [missuo/kumone](https://github.com/missuo/kumone) 的 macOS / iOS SwiftUI 网易云音乐客户端，重做成 Windows 桌面应用。
 界面按 macOS 的观感做：无边框窗口 + 红黄绿交通灯、半透明侧栏、圆角封面网格、苹果式缓动、全屏沉浸播放页、桌面歌词。
 
+## 下载
+
+从 [Releases](https://github.com/XiaoMiOpenSource/kumone-win/releases/latest) 下载 `Kumone-1.1.4-setup.exe`，双击安装即可（Windows 10 / 11 x64，未签名，首次运行会有 SmartScreen 提示，点「更多信息 → 仍要运行」）。
+
+也可用免安装版：下载后在任意目录运行 `Kumone.exe`，数据存放在 `%APPDATA%\Kumone`。
+
 ## 功能
 
 - 首页：下午好问候、每日推荐 / 私人 FM / 继续聆听三张卡、为你推荐、排行榜、新碟上架、热门歌手、热门歌单
