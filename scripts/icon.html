@@ -1,0 +1,143 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <style>
+      html,
+      body {
+        margin: 0;
+        width: 1024px;
+        height: 1024px;
+        background: transparent;
+        overflow: hidden;
+      }
+      canvas {
+        display: block;
+      }
+    </style>
+  </head>
+  <body>
+    <canvas id="c" width="1024" height="1024"></canvas>
+    <script>
+      const c = document.getElementById('c');
+      const g = c.getContext('2d');
+
+      // macOS-style squircle: 824/1024 plate, corner radius 0.2237 * size
+      const S = 1024;
+      const inset = 62;
+      const size = S - inset * 2; // 900
+      const x = inset;
+      const y = inset;
+      const r = size * 0.2237;
+
+      function squircle(ctx, x, y, w, h, radius) {
+        const k = radius * 1.5286; // superellipse approximation
+        ctx.beginPath();
+        ctx.moveTo(x + radius, y);
+        ctx.lineTo(x + w - radius, y);
+        ctx.bezierCurveTo(x + w - radius + k * 0.5976, y, x + w, y + radius - k * 0.5976, x + w, y + radius);
+        ctx.lineTo(x + w, y + h - radius);
+        ctx.bezierCurveTo(x + w, y + h - radius + k * 0.5976, x + w - radius + k * 0.5976, y + h, x + w - radius, y + h);
+        ctx.lineTo(x + radius, y + h);
+        ctx.bezierCurveTo(x + radius - k * 0.5976, y + h, x, y + h - radius + k * 0.5976, x, y + h - radius);
+        ctx.lineTo(x, y + radius);
+        ctx.bezierCurveTo(x, y + radius - k * 0.5976, x + radius - k * 0.5976, y, x + radius, y);
+        ctx.closePath();
+      }
+
+      g.clearRect(0, 0, S, S);
+
+      // drop shadow under the plate
+      g.save();
+      g.shadowColor = 'rgba(0,0,0,0.42)';
+      g.shadowBlur = 46;
+      g.shadowOffsetY = 16;
+      g.fillStyle = '#000';
+      squircle(g, x, y, size, size, r);
+      g.fill();
+      g.restore();
+
+      // plate gradient
+      g.save();
+      squircle(g, x, y, size, size, r);
+      g.clip();
+      const grad = g.createLinearGradient(x, y, x + size, y + size);
+      grad.addColorStop(0, '#ff4059');
+      grad.addColorStop(0.42, '#e01739');
+      grad.addColorStop(0.78, '#b00f2c');
+      grad.addColorStop(1, '#7d0620');
+      g.fillStyle = grad;
+      g.fillRect(x - 40, y - 40, size + 80, size + 80);
+
+      // soft top light
+      const hl = g.createLinearGradient(0, y, 0, y + size * 0.62);
+      hl.addColorStop(0, 'rgba(255,255,255,0.26)');
+      hl.addColorStop(0.5, 'rgba(255,255,255,0.06)');
+      hl.addColorStop(1, 'rgba(255,255,255,0)');
+      g.fillStyle = hl;
+      g.fillRect(x - 40, y - 40, size + 80, size + 40);
+
+      // radial sheen in the upper-left
+      const sheen = g.createRadialGradient(x + size * 0.24, y + size * 0.16, 0, x + size * 0.24, y + size * 0.16, size * 0.78);
+      sheen.addColorStop(0, 'rgba(255,255,255,0.20)');
+      sheen.addColorStop(1, 'rgba(255,255,255,0)');
+      g.fillStyle = sheen;
+      g.fillRect(x, y, size, size);
+
+      // bottom vignette
+      const vig = g.createLinearGradient(0, y + size * 0.55, 0, y + size);
+      vig.addColorStop(0, 'rgba(0,0,0,0)');
+      vig.addColorStop(1, 'rgba(0,0,0,0.30)');
+      g.fillStyle = vig;
+      g.fillRect(x, y, size, size);
+
+      // ── glyph: eighth note ──────────────────────────────
+      const cx = 512;
+      const cy = 512;
+      g.save();
+      g.translate(cx - 62, cy - 8); g.scale(0.9, 0.9);
+      g.fillStyle = 'rgba(0,0,0,0.20)';
+      g.filter = 'blur(10px)';
+      g.beginPath();
+      g.ellipse(-38, 176, 96, 74, -0.34, 0, Math.PI * 2);
+      g.fill();
+      g.filter = 'none';
+      g.restore();
+
+      g.save();
+      g.translate(cx - 62, cy - 8); g.scale(0.9, 0.9);
+      g.fillStyle = '#ffffff';
+      // head
+      g.beginPath();
+      g.ellipse(-38, 166, 92, 70, -0.34, 0, Math.PI * 2);
+      g.fill();
+      // stem
+      g.beginPath();
+      g.moveTo(48, 166);
+      g.bezierCurveTo(52, 90, 52, -30, 50, -196);
+      g.lineTo(84, -196);
+      g.bezierCurveTo(84, -40, 82, 80, 80, 166);
+      g.closePath();
+      g.fill();
+      // flag
+      g.beginPath();
+      g.moveTo(50, -196);
+      g.bezierCurveTo(140, -190, 232, -136, 268, -34);
+      g.bezierCurveTo(276, -8, 278, 16, 274, 42);
+      g.bezierCurveTo(240, -30, 168, -92, 84, -104);
+      g.lineTo(84, -196);
+      g.closePath();
+      g.fill();
+      g.restore();
+
+      // inner rim
+      g.restore();
+      g.save();
+      squircle(g, x + 1.5, y + 1.5, size - 3, size - 3, r - 1.5);
+      g.strokeStyle = 'rgba(255,255,255,0.22)';
+      g.lineWidth = 3;
+      g.stroke();
+      g.restore();
+    </script>
+  </body>
+</html>

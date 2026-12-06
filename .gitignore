@@ -1,0 +1,27 @@
+# dependencies
+node_modules/
+.pnpm-store/
+
+# build output
+dist/
+release/
+build/*.png
+build/*.ico
+build/*.icns
+build/*.yml
+!build/icon.png
+
+# logs & temp
+*.log
+*.tmp
+npm-debug.log*
+.DS_Store
+Thumbs.db
+
+# editor
+.vscode/
+.idea/
+
+# local data
+session/
+*.local

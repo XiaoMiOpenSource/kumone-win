@@ -1,0 +1,119 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <style>
+      html,
+      body {
+        margin: 0;
+        width: 1024px;
+        height: 1024px;
+        background: transparent;
+        overflow: hidden;
+      }
+      canvas {
+        display: block;
+      }
+    </style>
+  </head>
+  <body>
+    <canvas id="c" width="1024" height="1024"></canvas>
+    <script>
+      const c = document.getElementById('c');
+      const g = c.getContext('2d');
+      const S = 1024;
+      const inset = 62;
+      const size = S - inset * 2;
+      const x = inset;
+      const y = inset;
+      const r = size * 0.2237;
+
+      function squircle(ctx, x, y, w, h, radius) {
+        const k = radius * 1.5286;
+        ctx.beginPath();
+        ctx.moveTo(x + radius, y);
+        ctx.lineTo(x + w - radius, y);
+        ctx.bezierCurveTo(x + w - radius + k * 0.5976, y, x + w, y + radius - k * 0.5976, x + w, y + radius);
+        ctx.lineTo(x + w, y + h - radius);
+        ctx.bezierCurveTo(x + w, y + h - radius + k * 0.5976, x + w - radius + k * 0.5976, y + h, x + w - radius, y + h);
+        ctx.lineTo(x + radius, y + h);
+        ctx.bezierCurveTo(x + radius - k * 0.5976, y + h, x, y + h - radius + k * 0.5976, x, y + h - radius);
+        ctx.lineTo(x, y + radius);
+        ctx.bezierCurveTo(x, y + radius - k * 0.5976, x + radius - k * 0.5976, y, x + radius, y);
+        ctx.closePath();
+      }
+
+      function loadImage(src) {
+        return new Promise((res, rej) => {
+          const img = new Image();
+          img.onload = () => res(img);
+          img.onerror = rej;
+          img.src = src;
+        });
+      }
+
+      window.renderIcon = async (src, opts) => {
+        const o = Object.assign({ zoom: 1.04, dx: 0, dy: 0, light: 0.34, sheen: 0.22, flat: false }, opts || {});
+        const img = await loadImage(src);
+        g.clearRect(0, 0, S, S);
+
+        // plate drop shadow
+        g.save();
+        g.shadowColor = o.flat ? 'rgba(0,0,0,0.30)' : 'rgba(0,0,0,0.46)';
+        g.shadowBlur = o.flat ? 26 : 48;
+        g.shadowOffsetY = o.flat ? 10 : 18;
+        g.fillStyle = '#000';
+        squircle(g, x, y, size, size, r);
+        g.fill();
+        g.restore();
+
+        // clipped artwork
+        g.save();
+        squircle(g, x, y, size, size, r);
+        g.clip();
+        const s = Math.min(img.width, img.height) / o.zoom;
+        const sx = (img.width - s) / 2 + o.dx * img.width;
+        const sy = (img.height - s) / 2 + o.dy * img.height;
+        g.drawImage(img, sx, sy, s, s, x, y, size, size);
+
+        // top light sweep
+        if (!o.flat) {
+          const hl = g.createLinearGradient(0, y, 0, y + size * 0.6);
+          hl.addColorStop(0, 'rgba(255,255,255,' + o.light + ')');
+          hl.addColorStop(0.45, 'rgba(255,255,255,' + o.light * 0.18 + ')');
+          hl.addColorStop(1, 'rgba(255,255,255,0)');
+          g.fillStyle = hl;
+          g.fillRect(x, y, size, size);
+
+          // upper-left sheen
+          const sheen = g.createRadialGradient(
+            x + size * 0.24, y + size * 0.14, 0,
+            x + size * 0.24, y + size * 0.14, size * 0.82,
+          );
+          sheen.addColorStop(0, 'rgba(255,255,255,' + o.sheen + ')');
+          sheen.addColorStop(1, 'rgba(255,255,255,0)');
+          g.fillStyle = sheen;
+          g.fillRect(x, y, size, size);
+
+          // bottom vignette for depth
+          const vig = g.createLinearGradient(0, y + size * 0.6, 0, y + size);
+          vig.addColorStop(0, 'rgba(0,0,0,0)');
+          vig.addColorStop(1, 'rgba(0,0,0,0.26)');
+          g.fillStyle = vig;
+          g.fillRect(x, y, size, size);
+        }
+        g.restore();
+
+        // inner rim highlight
+        g.save();
+        squircle(g, x + 1.5, y + 1.5, size - 3, size - 3, r - 1.5);
+        g.strokeStyle = o.flat ? 'rgba(255,255,255,0.14)' : 'rgba(255,255,255,0.26)';
+        g.lineWidth = 3;
+        g.stroke();
+        g.restore();
+
+        return true;
+      };
+    </script>
+  </body>
+</html>
