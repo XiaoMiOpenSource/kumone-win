@@ -1015,3 +1015,69 @@ html[data-platform="android"] .chip:focus-visible {
 html[data-platform="android"] .pb-lyrics {
   display: none;
 }
+
+/* ---------------------------------------------------------------------
+   MG4 head unit: Android 11 AAOS, WebView 83 (Chrome 83)
+   No aspect-ratio, no flex gap, no inset shorthand. Lightning CSS
+   rewrites `inset`, the rules below cover what it cannot.
+   --------------------------------------------------------------------- */
+@supports not (aspect-ratio: 1 / 1) {
+  .card-art {
+    height: 0;
+    padding-bottom: 100%;
+  }
+  .card-art img {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+  }
+  .daily-art {
+    height: 0;
+    padding-bottom: 100%;
+  }
+  .daily-art img {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .detail-cover {
+    height: 220px;
+  }
+  .immersive-cover {
+    height: 40vh;
+    max-height: 40vh;
+  }
+}
+
+/* 15.6" 2.5K panel sits ~70 cm away: same layout, bigger type */
+@media (min-width: 1500px) {
+  html[data-platform="android"] .page-title {
+    font-size: 32px;
+  }
+  html[data-platform="android"] .section-title {
+    font-size: 21px;
+  }
+  html[data-platform="android"] .card-title {
+    font-size: 15px;
+    height: 40px;
+  }
+  html[data-platform="android"] .card-sub {
+    font-size: 13px;
+  }
+  html[data-platform="android"] .track-row td {
+    font-size: 15px;
+    padding: 11px 12px;
+  }
+  html[data-platform="android"] .side-item {
+    height: 38px;
+    font-size: 15px;
+  }
+  html[data-platform="android"] .detail-desc {
+    font-size: 14px;
+  }
+}

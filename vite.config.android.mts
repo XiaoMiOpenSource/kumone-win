@@ -16,7 +16,13 @@ const pkg = JSON.parse(readFileSync(path.resolve(root, 'package.json'), 'utf8'))
 export default defineConfig({
   base: './',
   plugins: [react()],
-  css: { transformer: 'postcss' },
+  // MG4 车机跑的是 Android 11 AAOS + WebView 83 (Chrome 83). Lightning CSS is
+  // told that target so it expands `inset:`, keeps the -webkit- prefixes the
+  // old engine still needs, and esbuild down-levels the JS syntax.
+  css: {
+    transformer: 'lightningcss',
+    lightningcss: { targets: { chrome: 83 << 16 } },
+  },
   define: {
     global: 'globalThis',
     // The About screen must never lie about the build it belongs to.
@@ -38,7 +44,9 @@ export default defineConfig({
     outDir: 'dist-mobile',
     assetsDir: 'assets',
     sourcemap: false,
-    target: 'es2020',
+    target: 'chrome83',
+    cssTarget: 'chrome83',
+    cssMinify: 'lightningcss',
     cssCodeSplit: false,
   },
 });
