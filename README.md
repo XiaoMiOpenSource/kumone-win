@@ -40,6 +40,7 @@
 | --- | --- |
 | 文件 | `Kumone-1.2.0-android.apk` |
 | 大小 | 3,580,631 字节（3.41 MB） |
+| sha256 | `feada79c9934fa0019b285811942fa3c147691e2b96a3e643d9411c73e7a88a2` |
 | 系统 | Android 7.0+（arm64-v8a / armeabi-v7a） |
 | 签名 | `CN=Kumone` 自签名，非应用商店分发 |
 
