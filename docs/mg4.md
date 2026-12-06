@@ -70,3 +70,11 @@ JS 侧扫过一遍：没有 `.at()`、`Object.hasOwn`、`replaceAll`、`structur
 2. 没有 `ForegroundService`，长时间后台播放可能被车机回收。
 3. Chrome 83 的 flex `gap` 缺失会让部分按钮组的间距比截图更紧。
 4. 车机若屏蔽了 `http://` 明文请求，网易音源（`http://m701.music.126.net/...`）会放不出来；`AndroidManifest.xml` 已开 `usesCleartextTraffic`，但车机侧的策略无法保证。
+
+### 对照 ov.dash 文档补的两条（1.2.4）
+
+来自 [mg4-dashboard/docs](https://github.com/kicer/mg4-dashboard/tree/master/docs) 的实测结论：
+
+- **flex `gap` 要 Chrome 84**：我们原来有 50 多个 flex 容器用 `gap`，在车机上全部失效。现在 `html[data-platform="android"][data-layout="rail"]` 下把 `gap` 归零、改用 `* + *` 的 `margin`；grid 的 `gap` 不用改（Chrome 57 就有）。验证方法：`getComputedStyle(el).gap` 与子元素的 `marginLeft`。
+- **不要用 `alert` / `confirm` / `prompt`**：车机上可能不弹，还会卡住渲染线程。新建歌单、删除歌单已换成自绘 `.prompt-sheet`，并固定在屏幕上半屏——软键盘（`adjustResize` 在 edge-to-edge 下不生效）弹起时对话框仍在可视区。
+- **持续 CSS 动画是 WebView 的主要额外开销**：ov.dash 实测带 `@keyframes` 时 6 秒渲染 359 帧、binder +339 次/秒，去掉后重绘归零。我们把卡片扫光、卡片过渡、EQ 动画在 Android 上关掉，保留玻璃材质（那是静态背景采样，不逐帧重绘）。

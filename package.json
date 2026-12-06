@@ -1,7 +1,7 @@
 {
   "name": "kumone-win",
   "productName": "Kumone",
-  "version": "1.2.3",
+  "version": "1.2.4",
   "private": true,
   "description": "Cloud Music player for Windows, Apple-style UI",
   "author": "Kumone for Windows",

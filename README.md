@@ -32,19 +32,19 @@
 
 未签名，首次运行会有 SmartScreen 提示，点「更多信息 → 仍要运行」。也可用免安装版：下载后运行 `Kumone.exe`，数据存放在 `%APPDATA%\Kumone`。
 
-### Android 版 1.2.3（2026-12-06）
+### Android 版 1.2.4（2026-12-06）
 
-同一个仓库的 Capacitor 构建，与桌面版共用 `src/` 和全部接口逻辑。从 [Releases](https://github.com/XiaoMiOpenSource/kumone-win/releases/latest) 下载 `Kumone-1.2.3-android.apk`（3.4 MB）。
+同一个仓库的 Capacitor 构建，与桌面版共用 `src/` 和全部接口逻辑。从 [Releases](https://github.com/XiaoMiOpenSource/kumone-win/releases/latest) 下载 `Kumone-1.2.4-android.apk`（3.4 MB）。
 
 | 项 | 值 |
 | --- | --- |
-| 文件 | `Kumone-1.2.3-android.apk` |
-| 大小 | 3,591,697 字节（3.43 MB） |
-| sha256 | `5a3c667b872c5d3d8b96e7345f0967446f9efd1647d3b5e45d7b184068af2797` |
+| 文件 | `Kumone-1.2.4-android.apk` |
+| 大小 | 3,592,741 字节（3.43 MB） |
+| sha256 | `a6694611bd48fbb58aef92b87f3bca3e8f12008495a929d52b751eefded3ca52` |
 | 系统 | Android 7.0+（arm64-v8a / armeabi-v7a） |
 | 签名 | `CN=Kumone` 自签名，非应用商店分发 |
 
-安装：`adb install -r Kumone-1.2.3-android.apk`，或拷到手机点安装。名爵 MG4 车机必须带安装来源：`adb install -r -i com.zone.hmi.appstore Kumone-1.2.3-android.apk`，细节见 [docs/mg4.md](docs/mg4.md)。
+安装：`adb install -r Kumone-1.2.4-android.apk`，或拷到手机点安装。名爵 MG4 车机必须带安装来源：`adb install -r -i com.zone.hmi.appstore Kumone-1.2.4-android.apk`，细节见 [docs/mg4.md](docs/mg4.md)。
 
 自适应规则：手机竖屏 → 底部 tab + 迷你播放条；手机横屏 / 车机 / 平板 → 左侧栏 + 完整播放条；电视 → 遥控器焦点环 + 媒体键接管。构建、签名与调试见 [docs/android.md](docs/android.md)。
 
@@ -212,6 +212,17 @@ scripts/               dev 启动器、图标渲染、CDP 调试、接口自测
 
 **剩下的 281 MB 基本是 Electron 运行时本身**：`Kumone.exe` 单文件 239 MB（Chromium + Node + V8 快照）、`resources.pak` 12.8 MB、`icudtl.dat` 10.3 MB，这几项不能再砍。要继续下探只能换运行时（Tauri 约 10 MB 量级，但要重写整个壳层）。
 
+## 1.2.4 车机兼容
+
+对着 [mg4-dashboard 的文档](https://github.com/kicer/mg4-dashboard/tree/master/docs)逐条核对后修的三处：
+
+- **flex `gap` 在车机上整条失效**：车机 WebView 是 Chrome 83，flex 容器的 `gap` 要到 84 才有。50 多个容器（顶栏、侧栏、播放条、设置行、菜单项）在车上会贴在一起。做法是把 `gap` 归零、改用 `* + *` 的 `margin`，只在 `data-layout="rail"`（车机/平板/横屏）下生效，桌面与手机「标签栏」布局不受影响。
+- **`prompt` / `confirm` 换成自绘对话框**：车机上原生弹框可能不弹或卡住渲染线程（`docs/HTML设计指南.md` 的硬性规则）。新建歌单、删除歌单改用 `.prompt-sheet`，输入框自动聚焦、回车提交、Esc 取消；对话框固定在上半屏，软键盘弹起时也不会被盖住（截图见 `shots/android-125-dialog.png`）。
+- **车机 GPU 弱，关掉装饰性动画**：卡片扫光、`.card` 过渡、播放中 EQ 在 Android 上关闭。依据是 ov.dash 的实测——去掉持续 CSS 动画后，页面额外开销从 339 次/秒降到接近 0。
+
+顺带把车机宽屏的观感调回来：搜索框固定 260px（原来是手机端的 `flex:1`，在 1708px 画布上会拉到 420），播放条改用 `--player-h` 变量（原来写死 64px，46px 的按钮 + 进度行会被挤到边框外）。
+
+构建：versionCode 10204 / versionName 1.2.4。
 ## 1.2.3 车机可用性
 
 产品核查后补的三处「上车就能用」缺口：
@@ -228,7 +239,7 @@ scripts/               dev 启动器、图标渲染、CDP 调试、接口自测
 - **按 Chrome 83 构建**：`vite.config.android.mts` 改用 Lightning CSS 并把 target 定为 `chrome83`，产物里 `inset:` 已展开成 `top/right/bottom/left`（Chrome 87 才有该简写）。
 - **aspect-ratio 兜底**：WebView 83 没有 `aspect-ratio`，卡片封面会塌成 0 高；`src/styles.css` 末尾用 `@supports not (aspect-ratio: 1 / 1)` 切成 `padding-bottom: 100%` + 绝对定位兜底。
 - **15.6" 2.5K 字号**：车机视距约 70 cm，`min-width: 1500px` 下把页面标题、卡片标题、列表行、侧栏项整体放大一档。
-- **安装必须带来源**：`adb install -r -i com.zone.hmi.appstore Kumone-1.2.3-android.apk`，少了 `-i` 车机 launcher 不显示图标。
+- **安装必须带来源**：`adb install -r -i com.zone.hmi.appstore Kumone-1.2.4-android.apk`，少了 `-i` 车机 launcher 不显示图标。
 - 车机适配说明、已知限制与环境细节见 [docs/mg4.md](docs/mg4.md)。
 
 ## 1.2.1 安卓

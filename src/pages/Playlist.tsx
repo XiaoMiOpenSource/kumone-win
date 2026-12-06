@@ -1,4 +1,5 @@
 import React from 'react';
+import { createPortal } from 'react-dom';
 import { Play, Shuffle, Heart, MoreHorizontal, Check, Copy, Trash2, Download } from 'lucide-react';
 import { api, pic, normalizeTrack } from '../lib/api';
 import { useAsync } from '../lib/hooks';
@@ -18,6 +19,7 @@ export function PlaylistPage({ id }: { id: number }) {
   const reset = useNav((s) => s.reset);
   const [menu, setMenu] = React.useState<{ x: number; y: number } | null>(null);
   const [subBusy, setSubBusy] = React.useState(false);
+  const [askDelete, setAskDelete] = React.useState(false);
 
   const playlist = data?.playlist;
   const tracks = React.useMemo(
@@ -128,22 +130,44 @@ export function PlaylistPage({ id }: { id: number }) {
                   label: '删除这个歌单',
                   icon: <Trash2 size={14} />,
                   danger: true,
-                  onClick: async () => {
-                    if (!window.confirm(`删除歌单「${playlist.name}」？`)) return;
+                  onClick: () => setAskDelete(true),
+                }
+              : null,
+          ]}
+        />
+      )}
+
+      {askDelete &&
+        createPortal(
+          <div className="overlay prompt-overlay" onClick={() => setAskDelete(false)}>
+            <div className="sheet prompt-sheet" onClick={(e) => e.stopPropagation()}>
+              <h3>删除歌单</h3>
+              <p className="prompt-text">「{playlist?.name}」将被删除，其中的歌曲不会从我的音乐里消失。</p>
+              <div className="prompt-actions">
+                <button className="btn ghost" onClick={() => setAskDelete(false)}>
+                  取消
+                </button>
+                <button
+                  className="btn primary"
+                  onClick={async () => {
+                    setAskDelete(false);
                     try {
-                      await api.playlistRemove(playlist.id);
+                      await api.playlistRemove(id);
                       notify('歌单已删除');
                       await refreshLibrary();
                       reset({ name: 'library' });
                     } catch (e: any) {
                       notify(e?.message || '删除失败');
                     }
-                  },
-                }
-              : null,
-          ]}
-        />
-      )}
+                  }}
+                >
+                  删除
+                </button>
+              </div>
+            </div>
+          </div>,
+          document.body
+        )}
     </div>
   );
 }

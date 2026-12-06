@@ -948,8 +948,8 @@ html[data-platform="android"][data-layout="rail"] .side-playlist {
   font-size: 13px;
 }
 html[data-platform="android"][data-layout="rail"] .playerbar {
-  height: 64px;
-  flex: 0 0 64px;
+  height: calc(var(--player-h) - 8px);
+  flex: 0 0 calc(var(--player-h) - 8px);
   margin: 0 10px 10px;
   grid-template-columns: minmax(0, 1fr) minmax(300px, 1.5fr) minmax(0, 1fr);
 }
@@ -958,7 +958,7 @@ html[data-platform="android"][data-layout="rail"] .content {
 }
 html[data-platform="android"][data-layout="rail"] .drawer {
   top: calc(var(--chrome-h) + 8px);
-  bottom: calc(64px + 18px);
+  bottom: calc(var(--player-h) + 10px);
 }
 /* very short landscape phones: tighten the chrome down to an icon rail */
 @media (max-height: 420px) {
@@ -1230,4 +1230,182 @@ html[data-platform="android"] .track-row td {
   html[data-platform="android"] .resume-title {
     font-size: 16px;
   }
+}
+
+/* ---- Chrome 83 fallback: flex gap is unsupported until Chrome 84 ----
+   车机（MG4 / WebView 83）上 flex 容器的 gap 会整条失效，元素贴在一起。
+   把 gap 归零、改用 margin；新版浏览器同样成立，不会双份间距。 */
+html[data-platform="android"][data-layout="rail"] .chrome,
+html[data-platform="android"][data-layout="rail"] .traffic,
+html[data-platform="android"][data-layout="rail"] .search-field,
+html[data-platform="android"][data-layout="rail"] .side-item,
+html[data-platform="android"][data-layout="rail"] .side-playlist,
+html[data-platform="android"][data-layout="rail"] .page-head,
+html[data-platform="android"][data-layout="rail"] .section-head,
+html[data-platform="android"][data-layout="rail"] .btn,
+html[data-platform="android"][data-layout="rail"] .chip-row,
+html[data-platform="android"][data-layout="rail"] .track-title,
+html[data-platform="android"][data-layout="rail"] .detail-hero,
+html[data-platform="android"][data-layout="rail"] .detail-by,
+html[data-platform="android"][data-layout="rail"] .detail-stats,
+html[data-platform="android"][data-layout="rail"] .detail-actions,
+html[data-platform="android"][data-layout="rail"] .big-search,
+html[data-platform="android"][data-layout="rail"] .suggest-item,
+html[data-platform="android"][data-layout="rail"] .pb-left,
+html[data-platform="android"][data-layout="rail"] .pb-controls,
+html[data-platform="android"][data-layout="rail"] .progress-row,
+html[data-platform="android"][data-layout="rail"] .volume-wrap,
+html[data-platform="android"][data-layout="rail"] .immersive-body,
+html[data-platform="android"][data-layout="rail"] .immersive-controls,
+html[data-platform="android"][data-layout="rail"] .q-item,
+html[data-platform="android"][data-layout="rail"] .drawer-head,
+html[data-platform="android"][data-layout="rail"] .setting-row,
+html[data-platform="android"][data-layout="rail"] .restart-bar,
+html[data-platform="android"][data-layout="rail"] .popmenu-item,
+html[data-platform="android"][data-layout="rail"] .picker-track,
+html[data-platform="android"][data-layout="rail"] .picker-item,
+html[data-platform="android"][data-layout="rail"] .login-hint,
+html[data-platform="android"][data-layout="rail"] .resume-bar,
+html[data-platform="android"][data-layout="rail"] .crash-actions,
+html[data-platform="android"][data-layout="rail"] .sidebar,
+html[data-platform="android"][data-layout="rail"] .search-hero,
+html[data-platform="android"][data-layout="rail"] .immersive-cover-wrap,
+html[data-platform="android"][data-layout="rail"] .empty,
+html[data-platform="android"][data-layout="rail"] .qr-state,
+html[data-platform="android"][data-layout="rail"] .picker,
+html[data-platform="android"][data-layout="rail"] .pb-center,
+html[data-platform="android"][data-layout="rail"] .pb-info {
+  gap: 0;
+}
+
+/* 水平 */
+html[data-platform="android"][data-layout="rail"] .chrome > * + * { margin-left: 10px; }
+html[data-platform="android"][data-layout="rail"] .traffic > * + * { margin-left: 8px; }
+html[data-platform="android"][data-layout="rail"] .search-field > * + * { margin-left: 7px; }
+html[data-platform="android"][data-layout="rail"] .side-item > * + * { margin-left: 10px; }
+html[data-platform="android"][data-layout="rail"] .side-playlist > * + * { margin-left: 9px; }
+html[data-platform="android"][data-layout="rail"] .page-head > * + * { margin-left: 16px; }
+html[data-platform="android"][data-layout="rail"] .section-head > * + * { margin-left: 10px; }
+html[data-platform="android"][data-layout="rail"] .btn > * + * { margin-left: 7px; }
+html[data-platform="android"][data-layout="rail"] .chip-row > * + * { margin-left: 8px; }
+html[data-platform="android"][data-layout="rail"] .track-title > * + * { margin-left: 8px; }
+html[data-platform="android"][data-layout="rail"] .detail-hero > * + * { margin-left: 26px; }
+html[data-platform="android"][data-layout="rail"] .detail-by > * + * { margin-left: 8px; }
+html[data-platform="android"][data-layout="rail"] .detail-stats > * + * { margin-left: 14px; }
+html[data-platform="android"][data-layout="rail"] .detail-actions > * + * { margin-left: 10px; }
+html[data-platform="android"][data-layout="rail"] .big-search > * + * { margin-left: 10px; }
+html[data-platform="android"][data-layout="rail"] .suggest-item > * + * { margin-left: 10px; }
+html[data-platform="android"][data-layout="rail"] .pb-left > * + * { margin-left: 11px; }
+html[data-platform="android"][data-layout="rail"] .pb-controls > * + * { margin-left: 6px; }
+html[data-platform="android"][data-layout="rail"] .progress-row > * + * { margin-left: 9px; }
+html[data-platform="android"][data-layout="rail"] .volume-wrap > * + * { margin-left: 6px; }
+html[data-platform="android"][data-layout="rail"] .immersive-body > * + * { margin-left: 6vw; }
+html[data-platform="android"][data-layout="rail"] .immersive-controls > * + * { margin-left: 18px; }
+html[data-platform="android"][data-layout="rail"] .q-item > * + * { margin-left: 10px; }
+html[data-platform="android"][data-layout="rail"] .drawer-head > * + * { margin-left: 8px; }
+html[data-platform="android"][data-layout="rail"] .setting-row > * + * { margin-left: 14px; }
+html[data-platform="android"][data-layout="rail"] .setting-row .right > * + * { margin-left: 8px; }
+html[data-platform="android"][data-layout="rail"] .restart-bar > * + * { margin-left: 14px; }
+html[data-platform="android"][data-layout="rail"] .restart-bar .right > * + * { margin-left: 8px; }
+html[data-platform="android"][data-layout="rail"] .popmenu-item > * + * { margin-left: 9px; }
+html[data-platform="android"][data-layout="rail"] .picker-track > * + * { margin-left: 10px; }
+html[data-platform="android"][data-layout="rail"] .picker-item > * + * { margin-left: 10px; }
+html[data-platform="android"][data-layout="rail"] .login-hint > * + * { margin-left: 16px; }
+html[data-platform="android"][data-layout="rail"] .resume-bar > * + * { margin-left: 14px; }
+html[data-platform="android"][data-layout="rail"] .crash-actions > * + * { margin-left: 10px; }
+
+/* 垂直 */
+html[data-platform="android"][data-layout="rail"] .sidebar > * + * { margin-top: 14px; }
+html[data-platform="android"][data-layout="rail"] .search-hero > * + * { margin-top: 14px; }
+html[data-platform="android"][data-layout="rail"] .immersive-cover-wrap > * + * { margin-top: 22px; }
+html[data-platform="android"][data-layout="rail"] .empty > * + * { margin-top: 12px; }
+html[data-platform="android"][data-layout="rail"] .qr-state > * + * { margin-top: 10px; }
+html[data-platform="android"][data-layout="rail"] .picker > * + * { margin-top: 12px; }
+html[data-platform="android"][data-layout="rail"] .pb-center > * + * { margin-top: 4px; }
+html[data-platform="android"][data-layout="rail"] .pb-info > * + * { margin-top: 2px; }
+
+/* 车机 GPU 弱：持续动画与大面积扫光关掉（ov.dash 实测 WebView 开销 100% 来自 CSS 动画） */
+html[data-platform="android"][data-layout="rail"] .card-art::before,
+html[data-platform="android"][data-layout="rail"] .daily-art::before {
+  display: none;
+}
+html[data-platform="android"][data-layout="rail"] .card {
+  transition: none;
+}
+html[data-platform="android"][data-layout="rail"] .eq i {
+  animation: none;
+}
+/* 自绘输入/确认框（车机 WebView 上 prompt/confirm 可能不弹） */
+.prompt-sheet {
+  width: min(380px, calc(100vw - 40px));
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 20px;
+}
+html[data-platform="android"] .prompt-sheet {
+  gap: 0;
+}
+html[data-platform="android"] .prompt-sheet > * + * {
+  margin-top: 14px;
+}
+.prompt-sheet h3 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+.prompt-text {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--text-2);
+}
+.prompt-input {
+  height: 40px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--glass-edge-dim);
+  color: var(--text);
+  font: inherit;
+  font-size: 14px;
+  outline: none;
+}
+.prompt-input:focus {
+  box-shadow: inset 0 0 0 1px rgba(250, 45, 72, 0.5), 0 0 0 4px rgba(250, 45, 72, 0.12);
+}
+.prompt-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+html[data-platform="android"] .prompt-actions {
+  gap: 0;
+}
+html[data-platform="android"] .prompt-actions > * + * {
+  margin-left: 8px;
+}
+/* 键盘弹起时对话框仍完整可见：贴上半屏，键盘只遮下半 */
+.overlay.prompt-overlay {
+  align-items: start;
+  padding-top: 8vh;
+}
+/* 车机宽屏（rail）：搜索框别像手机那样撑满，播放条留出进度行的余量 */
+html[data-platform="android"][data-layout="rail"] .search-field {
+  flex: 0 0 260px;
+  width: 260px;
+  max-width: 260px;
+}
+html[data-platform="android"][data-layout="rail"] .search-field:focus-within {
+  width: 300px;
+  max-width: 300px;
+  flex-basis: 300px;
+}
+html[data-platform="android"][data-layout="rail"] {
+  --player-h: 84px;
+}
+html[data-platform="android"][data-layout="rail"][data-size="wide"] {
+  --player-h: 88px;
 }

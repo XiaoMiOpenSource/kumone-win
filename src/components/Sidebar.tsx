@@ -1,4 +1,5 @@
 import React from 'react';
+import { createPortal } from 'react-dom';
 import { Home, Compass, Search, Heart, ListMusic, Radio, Clock, Plus, Settings, LogIn } from 'lucide-react';
 import { useLibrary, useNav, useUi } from '../lib/store';
 import { api, pic } from '../lib/api';
@@ -13,6 +14,22 @@ export function Sidebar() {
   const setQueueOpen = useUi((s) => s.setQueueOpen);
 
   const active = (name: string, id?: number) => route.name === name && (id == null || route.id === id);
+
+  // 车机 WebView 上 prompt/confirm 可能不弹或卡住线程，改成自绘对话框
+  const [creating, setCreating] = React.useState<string | null>(null);
+
+  const submitCreate = async () => {
+    const name = (creating || '').trim();
+    if (!name) return;
+    setCreating(null);
+    try {
+      await api.playlistCreate(name);
+      await useLibrary.getState().refreshLibrary();
+      useUi.getState().notify('歌单已创建');
+    } catch (e: any) {
+      useUi.getState().notify(e?.message || '创建失败');
+    }
+  };
 
   return (
     <aside className="sidebar" onPointerDown={startWindowDrag} onDoubleClick={onHeaderDoubleClick}>
@@ -54,19 +71,12 @@ export function Sidebar() {
             className="icon-btn"
             style={{ width: 20, height: 20 }}
             title="创建歌单"
-            onClick={async () => {
+            onClick={() => {
               if (!profile) {
                 setLoginOpen(true);
                 return;
               }
-              const name = window.prompt('新歌单名称', '新建歌单');
-              if (!name) return;
-              try {
-                await api.playlistCreate(name);
-                await useLibrary.getState().refreshLibrary();
-              } catch (e: any) {
-                useUi.getState().notify(e?.message || '创建失败');
-              }
+              setCreating('新建歌单');
             }}
           >
             <Plus size={13} />
@@ -99,6 +109,36 @@ export function Sidebar() {
           设置
         </button>
       </div>
+
+      {creating !== null &&
+        createPortal(
+          <div className="overlay prompt-overlay" onClick={() => setCreating(null)}>
+            <div className="sheet prompt-sheet" onClick={(e) => e.stopPropagation()}>
+              <h3>新建歌单</h3>
+              <input
+                className="prompt-input"
+                autoFocus
+                value={creating}
+                placeholder="歌单名称"
+                maxLength={40}
+                onChange={(e) => setCreating(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') void submitCreate();
+                  if (e.key === 'Escape') setCreating(null);
+                }}
+              />
+              <div className="prompt-actions">
+                <button className="btn ghost" onClick={() => setCreating(null)}>
+                  取消
+                </button>
+                <button className="btn primary" disabled={!creating.trim()} onClick={() => void submitCreate()}>
+                  创建
+                </button>
+              </div>
+            </div>
+          </div>,
+          document.body
+        )}
     </aside>
   );
 }
