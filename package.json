@@ -1,7 +1,7 @@
 {
   "name": "kumone-win",
   "productName": "Kumone",
-  "version": "1.1.4",
+  "version": "1.1.5",
   "private": true,
   "description": "Cloud Music player for Windows, Apple-style UI",
   "author": "Kumone for Windows",
@@ -16,6 +16,12 @@
   "build": {
     "appId": "moe.kumone.win",
     "productName": "Kumone",
+    "compression": "maximum",
+    "afterPack": "scripts/after-pack.cjs",
+    "electronLanguages": [
+      "zh-CN",
+      "en-US"
+    ],
     "directories": {
       "output": "release"
     },
@@ -23,7 +29,8 @@
       "dist/**",
       "electron/**",
       "build/icon.png",
-      "package.json"
+      "package.json",
+      "!**/*.map"
     ],
     "win": {
       "target": [
@@ -39,14 +46,7 @@
       "createDesktopShortcut": true
     }
   },
-  "dependencies": {
-    "framer-motion": "^15.0.1",
-    "lucide-react": "^1.88.0",
-    "qrcode": "^1.5.4",
-    "react": "^19.3.1",
-    "react-dom": "^19.3.1",
-    "zustand": "^5.1.0"
-  },
+  "dependencies": {},
   "devDependencies": {
     "@types/node": "^26.6.11",
     "@types/qrcode": "^1.5.6",
@@ -55,8 +55,14 @@
     "@vitejs/plugin-react": "^6.3.1",
     "electron": "^45.6.1",
     "electron-builder": "^26.18.0",
+    "framer-motion": "^15.0.1",
+    "lucide-react": "^1.88.0",
+    "qrcode": "^1.5.4",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
     "typescript": "^7.0.2",
-    "vite": "^8.4.1"
+    "vite": "^8.4.1",
+    "zustand": "^5.1.0"
   }
 }
 

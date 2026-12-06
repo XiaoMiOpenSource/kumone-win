@@ -173,6 +173,21 @@ scripts/               dev 启动器、图标渲染、CDP 调试、接口自测
 - **搜索框不能粘贴 / 复制**：无框窗口下 Chromium 的原生剪贴板命令不触发。焦点进入输入框时 renderer 通过 `clip:arm` 通知主进程，主进程用 `before-input-event` 拦截 Ctrl/Cmd + V / C / X 并回发 `clip:action`，renderer 用主进程 `clipboard` 读写再加 `execCommand('insertText' / 'delete')` 完成粘贴、复制、剪切。
 - 重建了 `src/styles.css`（从 1.1.2 构建产物反格式化恢复），只保留标准 `backdrop-filter`，由构建自动补 `-webkit-` 前缀，避免打包版模糊再次消失；输入框补回 `user-select: text`。
 
+## 1.1.5 体积优化
+
+装完体积从 408 MB 降到 281 MB，安装包从 122 MB 降到 101 MB。四处改动：
+
+| 项目 | 之前 | 现在 | 做法 |
+| --- | --- | --- | --- |
+| `resources/app.asar` | 49.9 MB | 1.28 MB | 渲染层依赖全部移到 `devDependencies`（React / framer-motion / zustand / qrcode 已被 Vite 打进 `dist`），运行时不再打包 `node_modules` |
+| `locales/` | 55 个 · 48.8 MB | 2 个 · 1.1 MB | `build.electronLanguages: ["zh-CN", "en-US"]` |
+| Chromium 可选组件 | 30.7 MB | 0 | `scripts/after-pack.cjs` 删掉 `dxcompiler.dll`（WebGPU 着色器编译器）、`vk_swiftshader*.dll` / `vulkan-1.dll`（Dawn 的 Vulkan 后端） |
+| NSIS 压缩 | normal | maximum | `build.compression: "maximum"`（LZMA） |
+
+**实测**：安装包 `Kumone-1.1.5-setup.exe` 100.80 MB（-17.4%），`win-unpacked` 280.7 MB（-31.2%）；删组件后 GPU 路径仍是 `ANGLE (NVIDIA RTX 3080, Direct3D11)`，软件合成路径（`--disable-gpu`）与播放均正常。
+
+**剩下的 281 MB 基本是 Electron 运行时本身**：`Kumone.exe` 单文件 239 MB（Chromium + Node + V8 快照）、`resources.pak` 12.8 MB、`icudtl.dat` 10.3 MB，这几项不能再砍。要继续下探只能换运行时（Tauri 约 10 MB 量级，但要重写整个壳层）。
+
 ## 1.1.4 图标重设计
 
 - 换成**扁平化字母图标**：红色底 + 白色几何 `K`，去掉立体玻璃高光、浮雕、反光。底图由即梦（Seedream 5.5，2K）生成，再由本地脚本套上 macOS squircle 版型。
