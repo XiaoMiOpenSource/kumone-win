@@ -8,17 +8,29 @@
 >
 > 与网易云音乐官方无关，也不代表上游作者的观点或背书。
 
+[![Version](https://img.shields.io/github/v/release/XiaoMiOpenSource/kumone-win?label=version&color=red)](https://github.com/XiaoMiOpenSource/kumone-win/releases/latest)
 [![License: LGPL-3.0-only](https://img.shields.io/badge/license-LGPL--3.0--only-orange)](LICENSE)
 [![Platform](https://img.shields.io/badge/platform-Windows%2010%2F11-blue)](https://github.com/XiaoMiOpenSource/kumone-win/releases)
+[![Size](https://img.shields.io/badge/installer-100.8%20MB-lightgrey)](https://github.com/XiaoMiOpenSource/kumone-win/releases/latest)
 
 把 [missuo/kumone](https://github.com/missuo/kumone) 的 macOS / iOS SwiftUI 网易云音乐客户端，重做成 Windows 桌面应用。
 界面按 macOS 的观感做：无边框窗口 + 红黄绿交通灯、半透明侧栏、圆角封面网格、苹果式缓动、全屏沉浸播放页、桌面歌词。
 
 ## 下载
 
-从 [Releases](https://github.com/XiaoMiOpenSource/kumone-win/releases/latest) 下载 `Kumone-1.1.5-setup.exe`，双击安装即可（Windows 10 / 11 x64，未签名，首次运行会有 SmartScreen 提示，点「更多信息 → 仍要运行」）。
+**当前版本 1.1.5**（2026-12-06）
 
-也可用免安装版：下载后在任意目录运行 `Kumone.exe`，数据存放在 `%APPDATA%\Kumone`。
+从 [Releases](https://github.com/XiaoMiOpenSource/kumone-win/releases/latest) 下载 `Kumone-1.1.5-setup.exe`（100.8 MB），双击安装即可。
+
+| 项 | 值 |
+| --- | --- |
+| 文件 | `Kumone-1.1.5-setup.exe` |
+| 大小 | 105,693,275 字节（100.80 MB） |
+| sha256 | `7e3bee31dc112a3d191c207dc6e8aeb81dc0e19f129f1305b216e186863133fb` |
+| 装完占用 | 280.7 MB |
+| 系统 | Windows 10 / 11 x64 |
+
+未签名，首次运行会有 SmartScreen 提示，点「更多信息 → 仍要运行」。也可用免安装版：下载后运行 `Kumone.exe`，数据存放在 `%APPDATA%\Kumone`。
 
 ## 截图
 
@@ -173,6 +185,13 @@ scripts/               dev 启动器、图标渲染、CDP 调试、接口自测
 - **搜索框不能粘贴 / 复制**：无框窗口下 Chromium 的原生剪贴板命令不触发。焦点进入输入框时 renderer 通过 `clip:arm` 通知主进程，主进程用 `before-input-event` 拦截 Ctrl/Cmd + V / C / X 并回发 `clip:action`，renderer 用主进程 `clipboard` 读写再加 `execCommand('insertText' / 'delete')` 完成粘贴、复制、剪切。
 - 重建了 `src/styles.css`（从 1.1.2 构建产物反格式化恢复），只保留标准 `backdrop-filter`，由构建自动补 `-webkit-` 前缀，避免打包版模糊再次消失；输入框补回 `user-select: text`。
 
+## 1.1.4 图标重设计
+
+- 换成**扁平化字母图标**：红色底 + 白色几何 `K`，去掉立体玻璃高光、浮雕、反光。底图由即梦（Seedream 5.5，2K）生成，再由本地脚本套上 macOS squircle 版型。
+- 版型参数：1024 画布、内容区 824（inset 62）、圆角 `0.2237 × 边长` 的超椭圆近似，底部 1px 内边线与极轻投影，符号按视觉重心做光学校正而不是几何居中。
+- 托盘图标改用 `build/icon-32.png`（不再让 Windows 把 1024 图硬缩到 16px），窗口图标、任务栏、安装包统一同一套纹样。
+- 相关脚本：`scripts/icon-from-image.cjs`（Electron 离屏渲染）+ `scripts/icon-frame.html`（squircle 合成，`ICON_SRC` / `ICON_ZOOM` / `ICON_FLAT` / `ICON_DX` / `ICON_DY` 可调）。
+
 ## 1.1.5 体积优化
 
 装完体积从 408 MB 降到 281 MB，安装包从 122 MB 降到 101 MB。四处改动：
@@ -187,10 +206,3 @@ scripts/               dev 启动器、图标渲染、CDP 调试、接口自测
 **实测**：安装包 `Kumone-1.1.5-setup.exe` 100.80 MB（-17.4%），`win-unpacked` 280.7 MB（-31.2%）；删组件后 GPU 路径仍是 `ANGLE (NVIDIA RTX 3080, Direct3D11)`，软件合成路径（`--disable-gpu`）与播放均正常。
 
 **剩下的 281 MB 基本是 Electron 运行时本身**：`Kumone.exe` 单文件 239 MB（Chromium + Node + V8 快照）、`resources.pak` 12.8 MB、`icudtl.dat` 10.3 MB，这几项不能再砍。要继续下探只能换运行时（Tauri 约 10 MB 量级，但要重写整个壳层）。
-
-## 1.1.4 图标重设计
-
-- 换成**扁平化字母图标**：红色底 + 白色几何 `K`，去掉立体玻璃高光、浮雕、反光。底图由即梦（Seedream 5.5，2K）生成，再由本地脚本套上 macOS squircle 版型。
-- 版型参数：1024 画布、内容区 824（inset 62）、圆角 `0.2237 × 边长` 的超椭圆近似，底部 1px 内边线与极轻投影，符号按视觉重心做光学校正而不是几何居中。
-- 托盘图标改用 `build/icon-32.png`（不再让 Windows 把 1024 图硬缩到 16px），窗口图标、任务栏、安装包统一同一套纹样。
-- 相关脚本：`scripts/icon-from-image.cjs`（Electron 离屏渲染）+ `scripts/icon-frame.html`（squircle 合成，`ICON_SRC` / `ICON_ZOOM` / `ICON_FLAT` / `ICON_DX` / `ICON_DY` 可调）。
