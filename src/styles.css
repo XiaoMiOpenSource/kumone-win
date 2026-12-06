@@ -701,3 +701,312 @@ textarea {
 .search-field input {
   min-width: 0;
 }
+
+/* ===========================================================================
+   Android shell
+   ---------------------------------------------------------------------------
+   Two layouts share one DOM:
+   · data-layout="tabs"  phones in portrait — bottom tab bar + floating mini bar
+   · data-layout="rail"  tablets, car head units, landscape phones — sidebar
+   =========================================================================== */
+html[data-platform="android"] {
+  --chrome-h: calc(46px + env(safe-area-inset-top, 0px));
+  --player-h: 0px;
+  --safe-b: env(safe-area-inset-bottom, 0px);
+  --tab-h: calc(54px + var(--safe-b));
+  --mini-h: 60px;
+  --glass-blur: 24px;
+  -webkit-tap-highlight-color: transparent;
+}
+html[data-platform="android"] body {
+  overscroll-behavior: none;
+  touch-action: manipulation;
+}
+html[data-platform="android"] .app {
+  height: var(--app-vh, 100vh);
+}
+html[data-platform="android"] .app::before {
+  inset: 0;
+}
+html[data-platform="android"] .chrome {
+  height: var(--chrome-h);
+  flex: 0 0 var(--chrome-h);
+  gap: 8px;
+  padding: env(safe-area-inset-top, 0px) 12px 0;
+}
+html[data-platform="android"] .traffic,
+html[data-platform="android"] .nav-arrows,
+html[data-platform="android"] .chrome-spacer,
+html[data-platform="android"] .search-field kbd {
+  display: none;
+}
+html[data-platform="android"] .chrome-title {
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+html[data-platform="android"] .search-field {
+  width: auto;
+  flex: 1;
+  max-width: 420px;
+  height: 34px;
+}
+html[data-platform="android"] .search-field:focus-within {
+  width: auto;
+}
+html[data-platform="android"] .avatar-btn {
+  width: 30px;
+  height: 30px;
+  flex: none;
+}
+html[data-platform="android"] .content {
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-y: contain;
+}
+html[data-platform="android"] .page {
+  max-width: none;
+  padding: 18px 16px 32px;
+}
+html[data-platform="android"] .page.wide {
+  padding: 0 0 32px;
+}
+html[data-platform="android"] .page.narrow {
+  max-width: none;
+}
+html[data-platform="android"] .page-title {
+  font-size: 24px;
+}
+html[data-platform="android"] .track-row td {
+  padding: 11px 8px;
+  font-size: 13.5px;
+}
+html[data-platform="android"] .icon-btn {
+  min-width: 34px;
+  min-height: 34px;
+}
+
+/* ---- phones: bottom tabs ------------------------------------------------ */
+html[data-platform="android"][data-layout="tabs"] .sidebar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 46;
+  width: 100%;
+  height: var(--tab-h);
+  flex: none;
+  flex-direction: row;
+  gap: 0;
+  padding: 0 2px var(--safe-b);
+  border-right: 0;
+  border-top: 1px solid var(--glass-edge-dim);
+  background: linear-gradient(180deg, #ffffff0e, #ffffff03), var(--glass-2);
+  backdrop-filter: blur(26px) saturate(180%);
+  overflow: visible;
+}
+html[data-platform="android"][data-layout="tabs"] .sidebar > .side-group:nth-of-type(2),
+html[data-platform="android"][data-layout="tabs"] .sidebar > .side-group:nth-of-type(3) {
+  display: none;
+}
+html[data-platform="android"][data-layout="tabs"] .sidebar > .side-group:nth-of-type(1),
+html[data-platform="android"][data-layout="tabs"] .sidebar > div:last-child {
+  display: contents;
+}
+html[data-platform="android"][data-layout="tabs"] .sidebar > div:last-child {
+  margin-top: 0 !important;
+}
+html[data-platform="android"][data-layout="tabs"] .sidebar .side-item {
+  flex: 1 1 0;
+  height: auto;
+  flex-direction: column;
+  justify-content: center;
+  gap: 3px;
+  padding: 0;
+  border-radius: 0;
+  font-size: 10px;
+  font-weight: 500;
+  color: var(--text-3);
+}
+html[data-platform="android"][data-layout="tabs"] .sidebar .side-item.active {
+  background: none;
+  box-shadow: none;
+  color: var(--accent);
+}
+html[data-platform="android"][data-layout="tabs"] .sidebar .side-item.active::before {
+  display: none;
+}
+html[data-platform="android"][data-layout="tabs"] .content {
+  padding-bottom: calc(var(--tab-h) + var(--mini-h) + 14px);
+}
+html[data-platform="android"][data-layout="tabs"] .playerbar {
+  position: fixed;
+  left: 8px;
+  right: 8px;
+  bottom: calc(var(--tab-h) + 8px);
+  z-index: 45;
+  height: var(--mini-h);
+  flex: none;
+  margin: 0;
+  padding: 0 8px 0 10px;
+  border-radius: 16px;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 6px;
+}
+html[data-platform="android"][data-layout="tabs"] .pb-cover {
+  width: 42px;
+  height: 42px;
+  border-radius: 10px;
+}
+html[data-platform="android"][data-layout="tabs"] .pb-title {
+  font-size: 13.5px;
+}
+html[data-platform="android"][data-layout="tabs"] .pb-artist {
+  font-size: 11px;
+}
+html[data-platform="android"][data-layout="tabs"] .pb-source {
+  display: none;
+}
+html[data-platform="android"][data-layout="tabs"] .pb-like {
+  display: none;
+}
+html[data-platform="android"][data-layout="tabs"] .pb-center {
+  flex-direction: row;
+}
+html[data-platform="android"][data-layout="tabs"] .progress-row {
+  display: none;
+}
+html[data-platform="android"][data-layout="tabs"] .pb-controls > .icon-btn:nth-child(1),
+html[data-platform="android"][data-layout="tabs"] .pb-controls > .icon-btn:nth-child(5),
+html[data-platform="android"][data-layout="tabs"] .pb-controls > .icon-btn:nth-child(6) {
+  display: none;
+}
+html[data-platform="android"][data-layout="tabs"] .pb-right,
+html[data-platform="android"][data-layout="tabs"] .volume-wrap {
+  display: none;
+}
+html[data-platform="android"][data-layout="tabs"] .drawer {
+  left: 8px;
+  right: 8px;
+  top: auto;
+  bottom: calc(var(--tab-h) + var(--mini-h) + 16px);
+  width: auto;
+  max-height: 62vh;
+}
+html[data-platform="android"][data-layout="tabs"] .sheet {
+  width: min(420px, calc(100vw - 28px));
+}
+html[data-platform="android"][data-layout="tabs"] .immersive-body {
+  flex-direction: column;
+  gap: 2.4vh;
+  padding: 0 5vw 1vh;
+}
+html[data-platform="android"][data-layout="tabs"] .immersive-cover-wrap {
+  width: min(58vw, 300px);
+  gap: 12px;
+}
+html[data-platform="android"][data-layout="tabs"] .immersive-cover {
+  border-radius: 18px;
+}
+html[data-platform="android"][data-layout="tabs"] .immersive-meta .t {
+  font-size: 19px;
+}
+html[data-platform="android"][data-layout="tabs"] .immersive-lyrics {
+  width: 100%;
+  flex: 1;
+}
+html[data-platform="android"][data-layout="tabs"] .lyric-line {
+  font-size: 16px;
+  padding: 7px 0;
+}
+html[data-platform="android"][data-layout="tabs"] .immersive-bottom {
+  padding: 0 6vw calc(10px + var(--safe-b));
+}
+html[data-platform="android"][data-layout="tabs"] .immersive-controls .icon-btn:nth-child(5) {
+  display: none;
+}
+
+/* ---- tablets / head units: keep the sidebar ----------------------------- */
+html[data-platform="android"][data-layout="rail"] {
+  --sidebar-w: 212px;
+  --col-min: 158px;
+  --player-h: 76px;
+}
+html[data-platform="android"][data-layout="rail"][data-size="wide"] {
+  --sidebar-w: 236px;
+}
+html[data-platform="android"][data-layout="rail"] .sidebar {
+  padding: 8px 10px 12px;
+  gap: 14px;
+  padding-top: calc(8px + env(safe-area-inset-top, 0px));
+}
+html[data-platform="android"][data-layout="rail"] .side-item {
+  height: 42px;
+  font-size: 14px;
+}
+html[data-platform="android"][data-layout="rail"] .side-playlist {
+  min-height: 40px;
+  font-size: 13px;
+}
+html[data-platform="android"][data-layout="rail"] .playerbar {
+  height: 64px;
+  flex: 0 0 64px;
+  margin: 0 10px 10px;
+  grid-template-columns: minmax(0, 1fr) minmax(300px, 1.5fr) minmax(0, 1fr);
+}
+html[data-platform="android"][data-layout="rail"] .content {
+  padding-bottom: 0;
+}
+html[data-platform="android"][data-layout="rail"] .drawer {
+  top: calc(var(--chrome-h) + 8px);
+  bottom: calc(64px + 18px);
+}
+/* very short landscape phones: tighten the chrome down to an icon rail */
+@media (max-height: 420px) {
+  html[data-platform="android"][data-layout="rail"] {
+    --sidebar-w: 76px;
+    --chrome-h: 42px;
+  }
+  html[data-platform="android"][data-layout="rail"] .sidebar .side-item,
+  html[data-platform="android"][data-layout="rail"] .sidebar .side-playlist {
+    flex-direction: column;
+    gap: 2px;
+    height: 48px;
+    font-size: 9.5px;
+    padding: 0;
+    justify-content: center;
+  }
+  html[data-platform="android"][data-layout="rail"] .sidebar .side-label,
+  html[data-platform="android"][data-layout="rail"] .sidebar .side-playlist span {
+    display: none;
+  }
+  html[data-platform="android"][data-layout="rail"] .sidebar .side-playlist img {
+    width: 22px;
+    height: 22px;
+  }
+  html[data-platform="android"][data-layout="rail"] .playerbar {
+    height: 58px;
+    flex: 0 0 58px;
+  }
+}
+
+/* ---- TV / car head-unit focus ring --------------------------------------
+   Remote-control navigation is the primary input on TV boxes and head units,
+   so every actionable surface needs a visible, high-contrast focus state. */
+html[data-platform="android"] :focus-visible {
+  outline: 2px solid rgba(250, 45, 72, 0.92);
+  outline-offset: 3px;
+  border-radius: 10px;
+}
+html[data-platform="android"] .track-row:focus-visible {
+  outline: none;
+}
+html[data-platform="android"] .track-row:focus-visible td {
+  background: rgba(250, 45, 72, 0.16);
+}
+html[data-platform="android"] .track-row:focus-visible td:first-child {
+  box-shadow: inset 3px 0 0 rgba(250, 45, 72, 0.92);
+}
+html[data-platform="android"] .side-item:focus-visible,
+html[data-platform="android"] .chip:focus-visible {
+  outline-offset: 1px;
+}

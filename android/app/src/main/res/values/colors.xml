@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="colorPrimary">#FA2D48</color>
+    <color name="colorPrimaryDark">#0B0B0D</color>
+    <color name="colorAccent">#FA2D48</color>
+    <color name="kumone_bg">#0B0B0D</color>
+    <color name="kumone_glass">#141417</color>
+</resources>

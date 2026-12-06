@@ -1,0 +1,25 @@
+{
+  "appId": "moe.kumone.app",
+  "appName": "Kumone",
+  "webDir": "dist-mobile",
+  "android": {
+    "backgroundColor": "#0b0b0d",
+    "allowMixedContent": true,
+    "webContentsDebuggingEnabled": true
+  },
+  "plugins": {
+    "CapacitorCookies": {
+      "enabled": true
+    },
+    "CapacitorHttp": {
+      "enabled": true
+    },
+    "SplashScreen": {
+      "launchAutoHide": true,
+      "launchShowDuration": 600,
+      "backgroundColor": "#0b0b0d",
+      "androidScaleType": "CENTER_CROP",
+      "showSpinner": false
+    }
+  }
+}

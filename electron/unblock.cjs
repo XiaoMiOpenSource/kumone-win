@@ -7,81 +7,67 @@
  * with the same confidence matcher (title equality, ±5s duration, matching
  * version markers, first-artist containment).
  */
-const http = require('http');
-const https = require('https');
 const crypto = require('crypto');
 
 const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/138.0.0.0 Safari/537.36';
 const TIMEOUT = 4500;
 
-function get(url, opts = {}) {
-  return new Promise((resolve, reject) => {
-    const lib = url.startsWith('https:') ? https : http;
-    const req = lib.get(
-      url,
-      {
-        headers: {
-          'User-Agent': opts.ua || UA,
-          Accept: '*/*',
-          ...(opts.headers || {}),
-        },
-      },
-      (res) => {
-        if (res.statusCode >= 300 && res.statusCode < 400 && res.headers.location) {
-          res.resume();
-          resolve(get(new URL(res.headers.location, url).toString(), opts));
-          return;
-        }
-        const chunks = [];
-        res.on('data', (c) => chunks.push(c));
-        res.on('end', () => {
-          const body = Buffer.concat(chunks).toString('utf8');
-          if (res.statusCode >= 400) {
-            reject(Object.assign(new Error(`HTTP ${res.statusCode}`), { status: res.statusCode }));
-            return;
-          }
-          resolve(body);
-        });
-      }
-    );
-    req.setTimeout(opts.timeout || TIMEOUT, () => req.destroy(new Error('timeout')));
-    req.on('error', reject);
-  });
+function withTimeout(promise, ms, ctl) {
+  const timer = setTimeout(() => ctl.abort(), ms);
+  return promise.then(
+    (value) => {
+      clearTimeout(timer);
+      return value;
+    },
+    (err) => {
+      clearTimeout(timer);
+      if (err && (err.name === 'AbortError' || err.code === 20)) throw new Error('timeout');
+      throw err;
+    }
+  );
 }
 
-function post(url, body, opts = {}) {
-  return new Promise((resolve, reject) => {
-    const u = new URL(url);
-    const lib = u.protocol === 'https:' ? https : http;
-    const req = lib.request(
-      url,
-      {
-        method: 'POST',
-        headers: {
-          'User-Agent': opts.ua || UA,
-          Accept: '*/*',
-          'Content-Type': 'application/json',
-          'Content-Length': Buffer.byteLength(body),
-          ...(opts.headers || {}),
-        },
+async function get(url, opts = {}) {
+  const ctl = new AbortController();
+  const res = await withTimeout(
+    fetch(url, {
+      headers: { 'User-Agent': opts.ua || UA, Accept: '*/*', ...(opts.headers || {}) },
+      redirect: 'follow',
+      signal: ctl.signal,
+    }),
+    opts.timeout || TIMEOUT,
+    ctl
+  );
+  const text = await res.text();
+  if (res.status >= 400) {
+    throw Object.assign(new Error(`HTTP ${res.status}`), { status: res.status });
+  }
+  return text;
+}
+
+async function post(url, body, opts = {}) {
+  const ctl = new AbortController();
+  const res = await withTimeout(
+    fetch(url, {
+      method: 'POST',
+      headers: {
+        'User-Agent': opts.ua || UA,
+        Accept: '*/*',
+        'Content-Type': 'application/json',
+        ...(opts.headers || {}),
       },
-      (res) => {
-        const chunks = [];
-        res.on('data', (c) => chunks.push(c));
-        res.on('end', () => {
-          const text = Buffer.concat(chunks).toString('utf8');
-          if (res.statusCode >= 400) {
-            reject(Object.assign(new Error(`HTTP ${res.statusCode}`), { status: res.statusCode }));
-            return;
-          }
-          resolve(text);
-        });
-      }
-    );
-    req.setTimeout(opts.timeout || TIMEOUT, () => req.destroy(new Error('timeout')));
-    req.on('error', reject);
-    req.end(body);
-  });
+      body,
+      redirect: 'follow',
+      signal: ctl.signal,
+    }),
+    opts.timeout || TIMEOUT,
+    ctl
+  );
+  const text = await res.text();
+  if (res.status >= 400) {
+    throw Object.assign(new Error(`HTTP ${res.status}`), { status: res.status });
+  }
+  return text;
 }
 
 /* ── matcher (ports AudioSourceTrackMatcher) ───────────────── */

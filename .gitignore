@@ -28,3 +28,13 @@ session/
 
 # scratch screenshots kept in repo root during development
 /*.png
+
+# android build output / local-only files
+dist-mobile/
+shots/
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+android/app/kumone-release.jks
+android/capacitor-cordova-android-plugins/

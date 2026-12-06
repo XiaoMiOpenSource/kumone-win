@@ -118,7 +118,14 @@ export function TrackList({ tracks, onPlay, showAlbum = true, showIndex = true, 
               <tr
                 key={`${t.id}-${i}`}
                 className={`track-row${isNow ? ' now' : ''}`}
+                tabIndex={0}
                 onDoubleClick={() => onPlay(i)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    onPlay(i);
+                  }
+                }}
               >
                 <td className="track-index">
                   {isNow && playing ? (

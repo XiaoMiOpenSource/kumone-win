@@ -32,6 +32,21 @@
 
 未签名，首次运行会有 SmartScreen 提示，点「更多信息 → 仍要运行」。也可用免安装版：下载后运行 `Kumone.exe`，数据存放在 `%APPDATA%\Kumone`。
 
+### Android 版 1.2.0（2026-12-06）
+
+同一个仓库的 Capacitor 构建，与桌面版共用 `src/` 和全部接口逻辑。从 [Releases](https://github.com/XiaoMiOpenSource/kumone-win/releases/latest) 下载 `Kumone-1.2.0-android.apk`（3.4 MB）。
+
+| 项 | 值 |
+| --- | --- |
+| 文件 | `Kumone-1.2.0-android.apk` |
+| 大小 | 3,580,631 字节（3.41 MB） |
+| 系统 | Android 7.0+（arm64-v8a / armeabi-v7a） |
+| 签名 | `CN=Kumone` 自签名，非应用商店分发 |
+
+安装：`adb install -r Kumone-1.2.0-android.apk`，或拷到手机点安装。
+
+自适应规则：手机竖屏 → 底部 tab + 迷你播放条；手机横屏 / 车机 / 平板 → 左侧栏 + 完整播放条；电视 → 遥控器焦点环 + 媒体键接管。构建、签名与调试见 [docs/android.md](docs/android.md)。
+
 ## 截图
 
 | 深色 · 歌单 | 浅色 · 歌单详情 |
@@ -195,6 +210,18 @@ scripts/               dev 启动器、图标渲染、CDP 调试、接口自测
 **实测**：安装包 `Kumone-1.1.5-setup.exe` 100.80 MB（-17.4%），`win-unpacked` 280.7 MB（-31.2%）；删组件后 GPU 路径仍是 `ANGLE (NVIDIA RTX 3080, Direct3D11)`，软件合成路径（`--disable-gpu`）与播放均正常。
 
 **剩下的 281 MB 基本是 Electron 运行时本身**：`Kumone.exe` 单文件 239 MB（Chromium + Node + V8 快照）、`resources.pak` 12.8 MB、`icudtl.dat` 10.3 MB，这几项不能再砍。要继续下探只能换运行时（Tauri 约 10 MB 量级，但要重写整个壳层）。
+
+## 1.2.0 安卓版
+
+第一个 Android 版本，Capacitor 7 + WebView，与桌面版共用 `src/`、`electron/netease.cjs`、`electron/unblock*.cjs`。
+
+- **一套代码两端跑**：`vite.config.android.mts` 把 `crypto` / `fs` / `path` 换成浏览器 shim（crypto-js 实现 md5 与 AES-128-ECB），`main.tsx` 在 Capacitor 环境下注入 `window.kumone` 桥接，业务层零改动。
+- **Cookie 能带上了**：浏览器禁止页面设置 `Cookie` 头，`CapacitorCookies` 也不生效，改为把发往 `music.163.com` 的请求接管到 `CapacitorHttp`，由原生层带 cookie，登录态、日推、歌单、播放全部打通。
+- **明文音源**：网易返回的音频地址是 `http://`，WebView 会拦截，`AndroidManifest.xml` 开 `android:usesCleartextTraffic="true"` 后正常播放。
+- **四类设备自适应**：手机竖屏 → 底部 tab + 迷你播放条；横屏 / 车机 → 侧栏 + 64px 播放条；平板 → 侧栏 236px；电视 → 遥控器焦点环（`tr` 可聚焦，Enter 播放）。
+- **媒体键接管**：原生 `MediaSession` + 音频焦点，遥控器与方向盘的播放/暂停/上下一首直接驱动 WebView 里的播放器。
+- **后台播放**：切到桌面后 `visibilityState: hidden`，6 秒内进度从 3s 走到 9s，不断流。
+- **构建产物**：`release/Kumone-1.2.0-android.apk`，3.41 MB，`CN=Kumone` 自签名（`android/app/kumone-release.jks`）。
 
 ## 已知限制
 

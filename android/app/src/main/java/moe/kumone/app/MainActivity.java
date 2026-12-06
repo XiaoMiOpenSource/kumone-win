@@ -1,0 +1,154 @@
+package moe.kumone.app;
+
+import android.media.AudioAttributes;
+import android.media.AudioFocusRequest;
+import android.media.AudioManager;
+import android.media.session.MediaSession;
+import android.media.session.PlaybackState;
+import android.os.Bundle;
+import android.view.KeyEvent;
+import android.view.WindowManager;
+
+import androidx.core.view.WindowCompat;
+import androidx.core.view.WindowInsetsControllerCompat;
+
+import com.getcapacitor.BridgeActivity;
+
+public class MainActivity extends BridgeActivity {
+
+    private MediaSession mediaSession;
+    private AudioFocusRequest focusRequest;
+
+    @Override
+    public void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+
+        // draw behind the status / navigation bars — the web layer pads itself
+        // with env(safe-area-inset-*) so the glass chrome reaches the edges
+        WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
+        WindowInsetsControllerCompat controller =
+                WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView());
+        controller.setAppearanceLightStatusBars(false);
+        controller.setAppearanceLightNavigationBars(false);
+
+        // music keeps playing across next/prev and FM auto-advance, which the
+        // default "gesture required" policy would block after the first track
+        if (getBridge() != null && getBridge().getWebView() != null) {
+            getBridge().getWebView().getSettings().setMediaPlaybackRequiresUserGesture(false);
+        }
+
+        // a TV box / head unit is always powered — never dim while the app is open
+        getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+
+        setupMediaSession();
+    }
+
+    @Override
+    public void onDestroy() {
+        if (mediaSession != null) {
+            mediaSession.setActive(false);
+            mediaSession.release();
+            mediaSession = null;
+        }
+        if (focusRequest != null) {
+            AudioManager am = (AudioManager) getSystemService(AUDIO_SERVICE);
+            if (am != null) am.abandonAudioFocusRequest(focusRequest);
+            focusRequest = null;
+        }
+        super.onDestroy();
+    }
+
+    /**
+     * A WebView has no MediaSession of its own, so play/pause keys from a TV
+     * remote or a steering wheel never reach the page. Own a session here, grab
+     * audio focus (so the keys are routed to us) and forward every action to the
+     * player store inside the WebView.
+     */
+    private void setupMediaSession() {
+        mediaSession = new MediaSession(this, "Kumone");
+        mediaSession.setCallback(new MediaSession.Callback() {
+            @Override
+            public void onPlay() {
+                sendMedia("toggle");
+            }
+
+            @Override
+            public void onPause() {
+                sendMedia("toggle");
+            }
+
+            @Override
+            public void onSkipToNext() {
+                sendMedia("next");
+            }
+
+            @Override
+            public void onSkipToPrevious() {
+                sendMedia("prev");
+            }
+
+            @Override
+            public void onStop() {
+                sendMedia("stop");
+            }
+        });
+        mediaSession.setPlaybackState(new PlaybackState.Builder()
+                .setActions(PlaybackState.ACTION_PLAY
+                        | PlaybackState.ACTION_PAUSE
+                        | PlaybackState.ACTION_PLAY_PAUSE
+                        | PlaybackState.ACTION_SKIP_TO_NEXT
+                        | PlaybackState.ACTION_SKIP_TO_PREVIOUS
+                        | PlaybackState.ACTION_STOP)
+                .setState(PlaybackState.STATE_PAUSED, 0, 1f)
+                .build());
+        mediaSession.setActive(true);
+
+        AudioManager am = (AudioManager) getSystemService(AUDIO_SERVICE);
+        if (am != null) {
+            focusRequest = new AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
+                    .setAudioAttributes(new AudioAttributes.Builder()
+                            .setUsage(AudioAttributes.USAGE_MEDIA)
+                            .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
+                            .build())
+                    .setOnAudioFocusChangeListener(change -> { })
+                    .build();
+            am.requestAudioFocus(focusRequest);
+        }
+    }
+
+    private void sendMedia(String action) {
+        if (getBridge() != null && getBridge().getWebView() != null) {
+            getBridge().getWebView().evaluateJavascript(
+                    "window.__kumoneMedia && window.__kumoneMedia('" + action + "')", null);
+        }
+    }
+
+    @Override
+    public boolean onKeyDown(int keyCode, KeyEvent event) {
+        String action = null;
+        switch (keyCode) {
+            case KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE:
+            case KeyEvent.KEYCODE_MEDIA_PLAY:
+            case KeyEvent.KEYCODE_MEDIA_PAUSE:
+            case KeyEvent.KEYCODE_HEADSETHOOK:
+                action = "toggle";
+                break;
+            case KeyEvent.KEYCODE_MEDIA_NEXT:
+                action = "next";
+                break;
+            case KeyEvent.KEYCODE_MEDIA_PREVIOUS:
+                action = "prev";
+                break;
+            case KeyEvent.KEYCODE_MEDIA_STOP:
+                action = "stop";
+                break;
+            default:
+                break;
+        }
+        if (action != null) {
+            sendMedia(action);
+            return true;
+        }
+        return super.onKeyDown(keyCode, event);
+    }
+}

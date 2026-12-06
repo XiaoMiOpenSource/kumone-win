@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Kumone</string>
+    <string name="title_activity_main">Kumone</string>
+    <string name="package_name">moe.kumone.app</string>
+    <string name="custom_url_scheme">moe.kumone.app</string>
+</resources>

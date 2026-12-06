@@ -120,8 +120,8 @@ export default function App() {
       if (!force && now - lastAt < 400) return;
       lastSig = sig;
       lastAt = now;
-      void window.kumone?.player
-        .sync({
+      void Promise.resolve(
+        window.kumone?.player.sync({
           id: t?.id,
           title: t?.name,
           artist: t?.artists?.map((a) => a.name).join(' / '),
@@ -129,8 +129,8 @@ export default function App() {
           duration: s.duration,
           playing: s.playing,
           cover: t ? pic(t.picUrl || t.album?.picUrl, 200) : undefined,
-        })
-        .catch(() => {});
+        }),
+      ).catch(() => {});
     };
     void window.kumone?.lyrics
       .isOpen()
